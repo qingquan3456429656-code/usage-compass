@@ -27,8 +27,8 @@
 
 | 版本 | 文件 | 适合谁 |
 | --- | --- | --- |
-| **安装版**（推荐） | `UsageCompass-Setup-1.0.0.exe` | 想装进「开始菜单」、以后能正常卸载 |
-| 便携版 | `UsageCompass-1.0.0-portable.exe` | 不想安装，双击就能用；放 U 盘也能带走 |
+| **安装版**（推荐） | `UsageCompass-Setup-1.1.0.exe` | 想装进「开始菜单」、以后能正常卸载 |
+| 便携版 | `UsageCompass-1.1.0-portable.exe` | 不想安装，双击就能用；放 U 盘也能带走 |
 
 安装版：双击 → 选安装位置 → 完成后桌面/开始菜单有「用量罗盘」。卸载在 Windows「应用和功能」里。
 便携版：双击直接运行，**不需要装 Node.js 或任何运行库**；想开机自启就把 exe 快捷方式放进 `shell:startup`。
@@ -100,25 +100,31 @@
 
 ## 现在能读到谁
 
-| 工具 | 数据来源 | 说明 |
+| 工具 | 本机数据来源 | 说明 |
 | --- | --- | --- |
-| DeepSeek Harness | `C:\Users\34564\.dsh\storages\cost-meter\ledger.json`（按天/模型/会话的 token）＋ `C:\Users\34564\.dsh\sessions\<cwd>\<session-uuid>\session.v4.jsonl.zstd`（活跃时间） | token 复用 cost-meter 账本，不重复计费；会话日志是多帧 zstd，循环解压算活跃区间 |
-| OpenCode | `C:\Users\34564\.local\share\opencode\opencode.db`（SQLite） | `session_message` 里 assistant 消息的 `data.tokens` / `data.model` / `time_created`；按 mtime 增量读，只在库变化时重扫 |
-| Codex CLI | `C:\Users\34564\.codex\sessions\**\rollout-*.jsonl` | `payload.type=token_count` 的 `info.last_token_usage` 是每轮增量；`input_tokens` 已含缓存，扣掉 `cached_input_tokens` 不再重复算 |
+| DeepSeek Harness | `%USERPROFILE%\.dsh\storages\cost-meter\ledger.json` ＋ `%USERPROFILE%\.dsh\sessions\**\session.v4.jsonl.zstd` | token 复用 cost-meter 账本，不重复计费；会话日志是多帧 zstd，循环解压算活跃区间 |
+| OpenCode | `%USERPROFILE%\.local\share\opencode\opencode.db`（SQLite） | assistant 消息的 `data.tokens` / `data.model` / `time_created`；按 mtime 增量读 |
+| Codex CLI | `%USERPROFILE%\.codex\sessions\**\rollout-*.jsonl` | `payload.type=token_count` 的 `last_token_usage` 是每轮增量；input 扣掉 cached，不重复算 |
 
-**装了但本地不记 token 的**（挂件里会列出来，标「不记本地用量」）：Qoder、WorkBuddy、Trae CN、Claude 桌面版、Gemini 桌面版、GitHub Copilot CLI、CodeBuddy、Ollama、OpenCode 桌面版、Claude Code（只装了壳没会话）。这些把用量记在服务器，本地没有明细，读不到就是读不到，不瞎估。
+**装了但本地不记 token 的**（会列出来，标「不记本地用量」）：Qoder、WorkBuddy、Trae CN、Claude 桌面版、Gemini 桌面版、GitHub Copilot CLI、CodeBuddy、Ollama、OpenCode 桌面版、Claude Code、ChatGPT 桌面版、豆包、Kimi、ComfyUI… 这些把用量记在服务器，本地读不到就是读不到，不瞎估。
 
-另外 **WorkBuddy**（手机+电脑同步）本地 `C:\Users\34564\.workbuddy\workbuddy.db` 有会话起止时间，按「对话记录」推算时间（正文在云端，所以是粗算）；它没有 token 字段。
-
-其中 **Qoder / Trae 的「使用时长」能读到**：Qoder 从 `C:\Users\34564\.qoder-cn\logs\sessions\**\segments\*.jsonl` 的毫秒时间戳算（日志里的 input/output token 字段实测全是 0）；Trae 本地只剩启动日志，就从今往后用前台窗口计时，token 一律显示「本地未记录」。
+- **WorkBuddy**（手机+电脑同步）：本地 `workbuddy.db` 有会话起止时间，按「对话记录」粗算时间；没有 token 字段。
+- **Qoder / Trae 的「使用时长」能读到**：Qoder 从 `logs\sessions\**\segments\*.jsonl` 的毫秒时间戳算（日志里的 token 字段实测全是 0）；Trae 本地只剩启动日志，从安装后开始用前台窗口计时，token 一律标「本地未记录」。
 
 ## 自动发现新工具
 
-`lib/discovery.js` 里有 37 个已知 AI 工具的目录指纹（dsh / opencode / codex / qoder / workbuddy / trae / claude / gemini / qwen / iflow / copilot / codebuddy / cursor / windsurf / cline / roo / kilo / continue / aider / cherry / chatbox / lmstudio / ollama / jan / msty / anythingllm / zed / warp …）。
+内置两层识别：
 
-- 每次扫描都会核对指纹：新装一个已知工具、并且开始产生本地用量 → 下次刷新自动出现在列表里，**不用改代码**。
-- 对没写解析器的目录（例如 `~/.kimi`、`~/AppData/Local/Doubao`），会尝试通用嗅探：在 ≤4MB 的 json/jsonl 里找 usage 对象（input_tokens / prompt_tokens / cache_read_input_tokens / cache{read,write} 等），认得出来就自动计入当天用量；认不出来就在「认不出的目录」里列名字，不会假装统计。
-- 想加新工具：在 `lib/discovery.js` 的 `KNOWN` 里加一条（paths + parser 名），再在 `aggregator.js` 的 `CONNECTORS` 里注册一个连接器即可；连接器只要返回 `{days: Map<date,{tokens,calls,models:Map}>, spans, sessions, files}`。
+1. **名录**：`lib/ai-catalog.js` 收录约 **155 个** AI 软件/平台（ChatGPT、Claude、Gemini、Copilot、DeepSeek、豆包、Kimi、通义、文心、智谱、Cursor、Windsurf、Trae、Qoder、Kiro、Cline、Roo、Continue、Claude Code、Codex、Ollama、LM Studio、ComfyUI、即梦、可灵、剪映、Suno、ElevenLabs、OpenRouter、HuggingFace、硅基流动、火山方舟…），每条带进程名、安装目录、网页域名三个指纹。
+2. **目录指纹**：`lib/discovery.js` 的 `KNOWN` 再补 30 条带解析器的工具，负责真正把用量读出来。
+
+识别方式：
+
+- **进程**：前台窗口的进程名命中名录 → 记「AI 软件打开/使用时长」，没 token 就标「本地未记录」。
+- **目录**：扫描 `%USERPROFILE%`、`%APPDATA%`、`%LOCALAPPDATA%`、`Programs` 下的安装目录，命中名字就列进「这台电脑上的 AI」。
+- **网页**：浏览器历史里命中名录域名（`chatgpt.com`、`claude.ai`、`gemini.google.com`、`kimi.com`…）→ 记 AI 学习时间，并显示平台名。
+- 对没写解析器的目录会尝试通用嗅探：在 ≤4MB 的 json/jsonl 里找 usage 对象，认得出来就计入；认不出来只在「认不出的目录」里列名字，不假装统计。
+- 想加自己的软件：写 `%APPDATA%\usage-compass\data\watch.json` 的 `{"apps":[{"id":"x","label":"X","match":"x.exe"}]}`，或直接改名录后重启。
 
 ## 怎么用
 
@@ -261,7 +267,7 @@
 # 需要 Node.js 20+（只在开发/打包时需要，最终用户不需要）
 npm install
 npm start                 # 本地运行
-npm run dist              # 生成 dist/UsageCompass-1.0.0-portable.exe
+npm run dist              # 生成 dist/UsageCompass-1.1.0-portable.exe
 ```
 
 说明：
