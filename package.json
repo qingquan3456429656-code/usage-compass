@@ -50,6 +50,12 @@
     "win": {
       "target": [
         {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
           "target": "portable",
           "arch": [
             "x64"
@@ -64,6 +70,16 @@
       "artifactName": "UsageCompass-${version}-portable.exe",
       "requestExecutionLevel": "user"
     },
-    "afterPack": "build/afterPack.cjs"
+    "afterPack": "build/afterPack.cjs",
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "用量罗盘",
+      "artifactName": "UsageCompass-Setup-${version}.exe",
+      "uninstallDisplayName": "用量罗盘"
+    }
   }
 }

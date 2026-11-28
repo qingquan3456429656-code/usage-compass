@@ -23,10 +23,17 @@
 
 ## 下载 / 安装
 
-1. 到 [Releases](https://github.com/qingquan3456429656-code/usage-compass/releases) 下载 `UsageCompass-1.0.0-portable.exe`（单文件，免安装）。
-2. 双击打开即可，**不需要装 Node.js 或任何运行库**。
-3. 第一次打开 Windows 可能提示「未知发布者」——点「更多信息 → 仍要运行」。
-4. 想开机自启：右键 exe → 创建快捷方式，把快捷方式放进 `shell:startup`。
+到 [Releases](https://github.com/qingquan3456429656-code/usage-compass/releases) 下载，两种随便挑一个：
+
+| 版本 | 文件 | 适合谁 |
+| --- | --- | --- |
+| **安装版**（推荐） | `UsageCompass-Setup-1.0.0.exe` | 想装进「开始菜单」、以后能正常卸载 |
+| 便携版 | `UsageCompass-1.0.0-portable.exe` | 不想安装，双击就能用；放 U 盘也能带走 |
+
+安装版：双击 → 选安装位置 → 完成后桌面/开始菜单有「用量罗盘」。卸载在 Windows「应用和功能」里。
+便携版：双击直接运行，**不需要装 Node.js 或任何运行库**；想开机自启就把 exe 快捷方式放进 `shell:startup`。
+
+第一次运行 Windows 可能提示「未知发布者」（没有买代码签名证书）——点「更多信息 → 仍要运行」即可。
 
 系统要求：Windows 10 / 11，x64。窗口默认在右上角，托盘有图标，`Alt+Shift+U` 随时显示/隐藏。
 
@@ -41,8 +48,6 @@
 
 ## 性能与 GPU（重要）
 
-
-## 性能与 GPU（重要）
 
 先纠正一个旧说法：这台机器 **GPU 是正常的**。之前看到「GPU 起不来」是查询方式造成的误判——`app.getGPUInfo('basic')` 只返回占位值（`gl=(gl=none,angle=none)`、所有适配器 inactive、`skia=None`），用 `app.getGPUInfo('complete')` 才能拿到真实信息：`gl=(egl-angle,d3d11)`、NVIDIA RTX 5070 Ti、`skia=GaneshGL`、`DirectComposition=true`；`chrome://gpu` 里 `gpu_compositing`、`video_decode` 也都是 enabled。
 
