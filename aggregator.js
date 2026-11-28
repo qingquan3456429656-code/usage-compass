@@ -17,6 +17,9 @@ const { discover, exists, HOME, APPDATA, LOCAL, DSH_HOME } = require('./lib/disc
 const { Learning } = require('./lib/learning')
 const { qoderActivity } = require('./lib/qoderlog')
 const { installDayOf } = require('./lib/install')
+const usageCredits = require('./lib/credits')
+
+let WORKBUDDY = null
 
 const GAP_MINUTES = 5
 const DAYS_SHOWN = 14
@@ -53,9 +56,11 @@ try {
 try {
   const { workbuddyActivity } = require('./lib/workbuddy')
   const w = workbuddyActivity()
+  WORKBUDDY = w
   if (w.available) {
     const added = LEARNING.addChatHistory('workbuddy', 'WorkBuddy', w.byDay, w.countByDay)
     if (added > 0) log('WorkBuddy 对话记录补录', Math.round(added / 60) + ' 分钟', 'sessions=' + w.sessions)
+    if (w.credits > 0) log('WorkBuddy 积分', w.credits)
   } else {
     log('WorkBuddy 跳过', w.note)
   }
@@ -822,12 +827,19 @@ function buildSnapshot() {
     LEARNING.addRunHistory('dsh', 'DeepSeek Harness', dshByDay, {})
   } catch (err) { /* 补不了就算了，不影响主流程 */ }
 
+  const wbPlan = usageCredits.planFor('workbuddy', ARGS.dir)
+  const wbRate = wbPlan ? wbPlan.rate : 0
+  const wbDayCredits = (WORKBUDDY && WORKBUDDY.byDayCredits) || {}
+  const wbTotalCredits = (WORKBUDDY && WORKBUDDY.credits) || 0
+
   const learnSummary = LEARNING.summary(now, { from: firstKey })
   const learnByDay = new Map((learnSummary.days || []).map(x => [x.date, x]))
 
   const dayList = keys.map(k => {
     const d = days.get(k)
     const byTool = []
+    const dayCredits = wbDayCredits[k] || 0
+    const costPlan = dayCredits * wbRate
     const modelMeta = new Map()
     let costApi = 0
     for (const t of d.byTool.values()) {
@@ -846,6 +858,10 @@ function buildSnapshot() {
         peakRatio: Math.round(ratioOfDay(t, k) * 1000) / 1000,
       })
     }
+    if (dayCredits > 0) byTool.push({
+      id: 'workbuddy', label: 'WorkBuddy', tokens: emptyTokens(), total: 0, calls: 0,
+      costApiCny: 0, costPlanCny: costPlan, costCny: costPlan, credits: dayCredits, peakRatio: 0,
+    })
     const models = [...d.models.values()].map(m => {
       const mk = `${m.provider || ''}|${m.model || ''}`
       const meta = modelMeta.get(mk) || { cost: 0, name: '未匹配单价', estimated: true }
@@ -864,6 +880,9 @@ function buildSnapshot() {
       total: tokTotal(d.tokens),
       calls: d.calls,
       costApiCny: costApi,
+      costPlanCny: costPlan,
+      costCny: costApi + costPlan,
+      credits: dayCredits,
       costRecordedCny: d.recordedCny || 0,
       recordedKnown: !!(d.recordedCny),
       activeSeconds: activeByDay.get(k) || 0,
@@ -892,6 +911,8 @@ function buildSnapshot() {
   const fullDays = []
   const toolCostAll = new Map()
   for (const [k, d] of days) {
+    const dayCredits = wbDayCredits[k] || 0
+    const costPlan = dayCredits * wbRate
     let costApi = 0
     for (const td of d.byTool.values()) {
       const { cny } = costOfToolDay(k, td)
@@ -899,18 +920,20 @@ function buildSnapshot() {
       toolCostAll.set(td.id, (toolCostAll.get(td.id) || 0) + cny)
     }
     fullDays.push({
-      date: k, total: tokTotal(d.tokens), costApiCny: costApi, costRecordedCny: d.recordedCny || 0,
+      date: k, total: tokTotal(d.tokens), costApiCny: costApi, costPlanCny: costPlan, costCny: costApi + costPlan,
+      credits: dayCredits, costRecordedCny: d.recordedCny || 0,
       calls: d.calls, activeSeconds: activeByDay.get(k) || 0,
     })
   }
   const totals = fullDays.reduce((acc, d) => {
-    acc.tokens += d.total; acc.costApiCny += d.costApiCny; acc.costRecordedCny += d.costRecordedCny
+    acc.tokens += d.total; acc.costApiCny += d.costApiCny; acc.costPlanCny += d.costPlanCny || 0; acc.costCny += d.costCny || 0
+    acc.credits += d.credits || 0; acc.costRecordedCny += d.costRecordedCny
     acc.calls += d.calls; acc.activeSeconds += d.activeSeconds; return acc
-  }, { tokens: 0, costApiCny: 0, costRecordedCny: 0, calls: 0, activeSeconds: 0 })
+  }, { tokens: 0, costApiCny: 0, costPlanCny: 0, costCny: 0, credits: 0, costRecordedCny: 0, calls: 0, activeSeconds: 0 })
   const weekStart = addDays(dayKey(now), -6)
   const week = fullDays.filter(d => d.date >= weekStart).reduce((acc, d) => {
-    acc.tokens += d.total; acc.costApiCny += d.costApiCny; acc.calls += d.calls; acc.activeSeconds += d.activeSeconds; return acc
-  }, { tokens: 0, costApiCny: 0, calls: 0, activeSeconds: 0 })
+    acc.tokens += d.total; acc.costApiCny += d.costApiCny; acc.costCny += d.costCny || 0; acc.calls += d.calls; acc.activeSeconds += d.activeSeconds; return acc
+  }, { tokens: 0, costApiCny: 0, costCny: 0, calls: 0, activeSeconds: 0 })
 
   // 工具总计（全部历史，不只 14 天）
   const toolTotals = {}
@@ -925,6 +948,16 @@ function buildSnapshot() {
       activeSeconds,
       files: t.files, sessions: t.sessions, error: t.error,
     }
+  }
+
+  if (wbTotalCredits > 0) {
+    const base = toolTotals.workbuddy || { id: 'workbuddy', label: 'WorkBuddy', status: 'no-usage', tokens: emptyTokens(), total: 0, calls: 0, activeSeconds: 0, files: 0, error: null }
+    toolTotals.workbuddy = Object.assign(base, {
+      note: '对话在云端，本地只有会话时间和积分',
+      costPlanCny: wbTotalCredits * wbRate, costCny: (Number(base.costApiCny) || 0) + wbTotalCredits * wbRate,
+      credits: wbTotalCredits, plan: wbPlan ? wbPlan.plan : '',
+      sessions: WORKBUDDY ? WORKBUDDY.sessions : 0,
+    })
   }
 
   const sources = {}
@@ -946,6 +979,9 @@ function buildSnapshot() {
       status: s ? s.status : 'no-usage',
       note: s ? s.note : '已安装，未找到可读用量',
       path: t.paths[0],
+      credits: t.id === 'workbuddy' ? wbTotalCredits : 0,
+      costPlanCny: t.id === 'workbuddy' ? wbTotalCredits * wbRate : 0,
+      plan: t.id === 'workbuddy' && wbPlan ? wbPlan.plan : '',
     }
   })
   for (const u of discovery.unknown) {
@@ -999,6 +1035,7 @@ function buildSnapshot() {
         list.sort((a, b) => a.key.localeCompare(b.key))
         return Object.assign({}, sum, { list })
       })(),
+      plans: usageCredits.summary(ARGS.dir),
       gapMinutes: GAP_MINUTES,
       daysShown: DAYS_SHOWN,
       installDay: firstKey,

@@ -223,6 +223,21 @@
 - **对话记录时长**（WorkBuddy）：读 `workbuddy.db` 的会话起止时间推算；跨 4 小时的会话只算开头和结尾各 15 分钟（避免把几天都算成在使用）。正文在云端，所以标「粗算」。
 - **历史范围**：从**装机日 2026-10-08**（注册表 `InstallDate`）排到今天。功能上线之前漏掉的时间已一次性补录：Qoder 日志 116 分钟、Edge/Chrome 历史里 AI 相关访问 1143 分钟、WorkBuddy 对话 172 分钟、**Trae 打开时间 1955 分钟**（32.6 小时）；打开时间合计约 **124 小时**（含 DSH 会话下限）。Trae/Qoder 本地没有 token 数，用量只能按时间看。
 
+## 积分：按官方套餐折算成钱
+
+有些工具不按 token 计费，而是扣「积分」（WorkBuddy / CodeBuddy 这类）。挂件会读本地能拿到的积分，再按官方套餐折算：
+
+- 数据来源：WorkBuddy 的 `workbuddy.db` → `session_usage.credit_json`（每次请求的积分），按会话最后活动日归到那一天；本机 6 个会话共 **158.99 积分**。
+- 折算规则：标准版 ¥99 / 2,000 积分 → **≈¥0.0495/积分**（套餐可在 `data/plans.json` 里改）。
+
+  ```json
+  { "workbuddy": { "plan": "标准版", "cny": 99, "credits": 2000 } }
+  ```
+
+- 界面上：累计花费会写「含积分 159 ≈¥7.87」；「这台电脑上的 AI」里 WorkBuddy 一行显示「积分 159 · ≈¥7.87」；悬停能看到「API 估算 + 积分折算」的拆分。
+- Qoder / Trae 本地没有积分字段（在云端），只能统计时长，界面标「只有时长 · 不记 token」。
+- 积分和 API 标价分开写、最后相加：**API 标价**按 token×官方单价，**积分折算**按套餐单价。
+
 ## 价目：跟官方保持一致，只影响调价之后的用量
 
 价目簿在 `lib/pricebook.js`，存到 `data/prices.json`（`version: 2`），里面每个模型是一条 `history`：
@@ -242,11 +257,12 @@
 
 - 程序：本仓库目录
   - `main.js` 窗口/托盘/自启/窗口状态；`preload.js` 桥；`aggregator.js` 采集器；`renderer/index.html` 界面（单文件，无前端构建）
-  - `lib/pricebook.js` 价目簿（官方价 + 生效日期 + 峰谷 + 汇率自动核对）；`lib/discovery.js` 工具指纹与通用嗅探；`lib/learning.js` + `lib/foreground.ps1` AI 学习识别（前台窗口标题关键词语义，含 AI 软件进程计时）；`lib/history.js` 浏览器历史补录（Edge/Chrome，需先复制 DB 再读）；`lib/qoderlog.js` Qoder 会话日志时间线；`lib/install.js` 取 Windows 装机日。旧的 `lib/pricing.js` 已停用，保留只为兼容老缓存。
+  - `lib/pricebook.js` 价目簿（官方价 + 生效日期 + 峰谷 + 汇率自动核对）；`lib/credits.js` 积分套餐折算（WorkBuddy/CodeBuddy 的积分→人民币，可用 `data/plans.json` 覆盖）；`lib/discovery.js` 工具指纹与通用嗅探；`lib/learning.js` + `lib/foreground.ps1` AI 学习识别（前台窗口标题关键词语义，含 AI 软件进程计时）；`lib/history.js` 浏览器历史补录（Edge/Chrome，需先复制 DB 再读）；`lib/qoderlog.js` Qoder 会话日志时间线；`lib/install.js` 取 Windows 装机日。旧的 `lib/pricing.js` 已停用，保留只为兼容老缓存。
   - `assets/ambient-{scifi,xianxia,fantasy}.mp4` 预渲染氛围视频 + `-still.webp` 静态帧 + `bgm-*.m4a` 背景音乐；`assets/CREDITS.md` 素材出处；`tools/gen-ambient-art.py`、`tools/gen-ambient-music.py` 生成脚本
 - 运行时数据：`%APPDATA%\usage-compass\`
   - `data/snapshot.json` 最新快照（挂件读它）
   - `data/prices.json` 当前价目簿（每个模型带生效历史）
+  - `data/plans.json`（可选）积分套餐自定义，如 `{"workbuddy":{"plan":"标准版","cny":99,"credits":2000}}`
   - `data/dsh-spans.json`、`data/codex-cache.json`、`data/discovery.json` 增量缓存
   - `data/learning.json` AI 学习记录（按天：秒数 + 每条窗口标题的次数/最后时间 + AI 软件前台时长 + 软件打开时长 + 对话记录推算）
   - `data/watch.json`（可选）自己追加要监控的软件进程

@@ -1061,7 +1061,7 @@
       <div class="g clickable" data-sheet="tokens">
         <i>累计花费</i>
         <b id="grand-cost" class="cost">—</b>
-        <small>API 标价</small>
+        <small id="grand-cost-sub">API 标价</small>
       </div>
       <div class="g clickable" data-sheet="time">
         <i>累计时长</i>
@@ -1369,13 +1369,15 @@
     if (tool) {
       const total = tokTotalOf(tool.tokens)
       return {
-        tokens: tool.tokens || {}, costCny: Number(tool.costApiCny) || 0, calls: tool.calls,
+        tokens: tool.tokens || {}, costCny: (Number(tool.costCny != null ? tool.costCny : tool.costApiCny) || 0), calls: tool.calls,
+        credits: Number(tool.credits) || 0, plan: tool.plan || '',
         activeSeconds: shareSeconds(day, total), recorded: 0,
         label: tool.label, filtered: tool.label,
       }
     }
     return {
-      tokens: day.tokens || {}, costCny: Number(day.costApiCny) || 0, calls: day.calls,
+      tokens: day.tokens || {}, costCny: (Number(day.costCny != null ? day.costCny : day.costApiCny) || 0), calls: day.calls,
+      credits: Number(day.credits) || 0, plan: '',
       activeSeconds: day.activeSeconds, recorded: Number(day.costRecordedCny) || 0,
       label: '全部 AI', filtered: null,
     }
@@ -1628,11 +1630,20 @@
     // 累计大数：这台机器一共花了多少（比今日更醒目）
     const all = totalAgg(snap)
     const toolTotal = view.tool ? ((snap.toolTotals || {})[view.tool] || {}) : null
-    const allCost = toolTotal ? Number(toolTotal.costApiCny) || 0 : Number(snap.totals && snap.totals.costApiCny) || 0
+    const allCost = toolTotal ? (Number(toolTotal.costCny != null ? toolTotal.costCny : toolTotal.costApiCny) || 0) : (Number(snap.totals && (snap.totals.costCny != null ? snap.totals.costCny : snap.totals.costApiCny)) || 0)
+    const allCredits = toolTotal ? Number(toolTotal.credits) || 0 : Number(snap.totals && snap.totals.credits) || 0
     const allCalls = toolTotal ? Number(toolTotal.calls) || 0 : Number(snap.totals && snap.totals.calls) || 0
     $('grand-tok-label').textContent = view.tool ? (TOOL_SHORT[view.tool] || '该工具') + ' 累计' : '累计 Token'
     $('grand-tokens').innerHTML = fmtTokens(all.tokens)
     $('grand-cost').textContent = fmtMoney(allCost)
+    const costSub = $('grand-cost-sub')
+    if (costSub) costSub.textContent = allCredits > 0 ? ('含积分 ' + fmtPlain(allCredits) + ' ≈' + fmtMoney(Number(toolTotal ? toolTotal.costPlanCny : snap.totals && snap.totals.costPlanCny) || 0)) : 'API 标价'
+    if (allCredits > 0) {
+      const planName = (toolTotal && toolTotal.plan) || '标准版'
+      $('grand-cost').title = 'API 估算 ≈' + fmtMoney(toolTotal ? (Number(toolTotal.costApiCny) || 0) : (Number(snap.totals && snap.totals.costApiCny) || 0)) +
+        ' + 积分折算 ≈' + fmtMoney(Number(toolTotal ? toolTotal.costPlanCny : snap.totals && snap.totals.costPlanCny) || 0) +
+        '\n积分 ' + fmtPlain(allCredits) + '（' + planName + '，按官方套餐折算）'
+    }
     $('grand-calls').textContent = fmtPlain(allCalls) + ' 次调用'
     $('grand-time').textContent = fmtDuration(isOpenMode() ? openSecsList((snap.learning || {}).runs) : all.activeSeconds)
     $('grand-time-sub').textContent = isOpenMode() ? '软件开着' : '活跃区间'
@@ -1640,8 +1651,8 @@
     // 今日 / 本周
     const week = weekAgg(snap)
     const weekCost = view.tool
-      ? (snap.days || []).reduce((sum, d) => sum + (Number((((d.byTool || []).find((t) => t.id === view.tool) || {}).costApiCny)) || 0), 0)
-      : Number(snap.week && snap.week.costApiCny) || 0
+      ? (snap.days || []).slice(-7).reduce((sum, d) => { const t = (d.byTool || []).find((x) => x.id === view.tool) || {}; return sum + (Number(t.costCny != null ? t.costCny : t.costApiCny) || 0) }, 0)
+      : Number(snap.week && (snap.week.costCny != null ? snap.week.costCny : snap.week.costApiCny)) || 0
     const L0 = snap.learning || {}
     const lday = (L0.days || []).find((d) => d.date === day.date)
     const dayOpen = openSecs(lday)
@@ -1805,10 +1816,11 @@
       row.className = 'srcrow' + (live ? ' live' : '') + (view.tool === item.id ? ' sel' : '')
       const dotClass = live ? 'on' : item.status === 'error' ? 'err' : 'off'
       const idleNote = item.status === 'missing' ? '本机没找到数据目录' : ''
+      const creditNote = tot.credits > 0 ? ('积分 ' + fmtPlain(tot.credits) + ' · ' + (tot.plan || item.plan || '套餐')) : ''
       row.innerHTML = '<span class="dot ' + dotClass + '"></span>' +
         '<span class="name">' + escapeHtml(item.label) + '</span>' +
-        '<span class="note">' + escapeHtml(live ? ((tot.calls || 0) + ' 次 · ' + fmtDuration(tot.activeSeconds)) : idleNote) + '</span>' +
-        '<span class="amt">' + (live ? fmtPlain(tot.total) + ' · ≈' + fmtMoney(tot.costApiCny) : '') + '</span>'
+        '<span class="note">' + escapeHtml(live ? ((tot.calls || 0) + ' 次 · ' + fmtDuration(tot.activeSeconds)) : (creditNote || idleNote)) + '</span>' +
+        '<span class="amt">' + (live ? fmtPlain(tot.total) + ' · ≈' + fmtMoney(tot.costApiCny) : (tot.credits > 0 ? '≈' + fmtMoney(tot.costPlanCny) : '')) + '</span>'
       if (!live) {
         row.classList.add('clickable')
         row.title = (item.note || '这个工具本地没有 token 记录') + '\n点开看数据来源说明'
@@ -1843,10 +1855,12 @@
     }
     timeOnly.sort((a, b) => b.sec - a.sec).slice(0, 5).forEach((t) => {
       const row = document.createElement('div')
+      const tt = (snap.toolTotals || {})[t.id] || {}
+      const cr = Number(tt.credits) || 0
       row.className = 'srcrow' + (view.tool === t.id ? ' sel' : '')
-      row.title = t.label + '：只有使用时长（本地不记 token，用量在云端）'
+      row.title = t.label + '：只有使用时长（本地不记 token，用量在云端）' + (cr > 0 ? '\n积分 ' + fmtPlain(cr) + '，按' + (tt.plan || '套餐') + '折算 ≈' + fmtMoney(tt.costPlanCny) : '')
       row.innerHTML = '<span class="dot off"></span><span class="name">' + escapeHtml(t.label) + '</span>' +
-        '<span class="note">只有时长 · 不记 token</span>' +
+        '<span class="note">' + (cr > 0 ? ('积分 ' + fmtPlain(cr) + ' · ≈' + fmtMoney(tt.costPlanCny)) : '只有时长 · 不记 token') + '</span>' +
         '<span class="amt">' + fmtDuration(t.sec) + '</span>'
       list.appendChild(row)
     })
