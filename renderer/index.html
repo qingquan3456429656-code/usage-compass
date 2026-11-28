@@ -1,0 +1,3375 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<script>try{var __s=localStorage.getItem("dsh-usage-hud:skin");if(__s)document.documentElement.dataset.skin=__s;var __t=localStorage.getItem("dsh-usage-hud:theme");if(__t==="dark"||__t==="light")document.documentElement.dataset.theme=__t;var __f=localStorage.getItem("dsh-usage-hud:font");if(__f&&__f!=="auto")document.documentElement.dataset.font=__f;var __o=localStorage.getItem("dsh-usage-hud:tone");if(__o&&__o!=="auto")document.documentElement.dataset.tone=__o;var __k=localStorage.getItem("dsh-usage-hud:tint");if(__k==="custom"){document.documentElement.dataset.tint="custom";var __cc=localStorage.getItem("dsh-usage-hud:tintcolor");if(__cc)document.documentElement.style.setProperty("--accent",__cc)}else if(__k&&__k!=="auto")document.documentElement.dataset.tint=__k}catch(e){}</script>
+<title>用量罗盘</title>
+<style>
+  /* ─────────────────────────────────────────────
+     用量罗盘 · “纸与陶土”主题
+     灵感：Claude 的纸感、衬线数字、陶土色点缀
+     ───────────────────────────────────────────── */
+  :root {
+    --paper: #f4f1e9;
+    --card: #fbfaf6;
+    --card-2: #f1ede2;
+    --card-3: #eae4d6;
+    --ink: #23211d;
+    --muted: #6f695d;
+    --dim: #9a9384;
+    --line: rgba(35, 33, 29, 0.10);
+    --line-strong: rgba(35, 33, 29, 0.18);
+    --accent: #c15f3c;
+    --accent-2: #a44f31;
+    --accent-soft: rgba(193, 95, 60, 0.12);
+    --gold: #b0842f;
+    --sage: #6f8a6a;
+    --slate: #5e7385;
+    --dsh: #c15f3c;
+    --opencode: #6f8a6a;
+    --codex: #b0842f;
+    --danger: #b4483c;
+    --ok: #5f7d5a;
+    --radius: 20px;
+    --on-accent: #fff;
+    --panel: #fbfaf6;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "STSong", "SimSun", serif;
+    --sans: "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, sans-serif;
+    --shadow: 0 22px 48px -26px rgba(52, 41, 26, 0.42), 0 4px 14px -8px rgba(52, 41, 26, 0.18);
+    --soft: 0 1px 2px rgba(35, 33, 29, 0.04);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-theme="dark"] {
+    --paper: #1a1916;
+    --card: #232220;
+    --card-2: #2a2825;
+    --card-3: #32302b;
+    --ink: #f3eee3;
+    --muted: #aaa294;
+    --dim: #7d776b;
+    --line: rgba(243, 238, 227, 0.10);
+    --line-strong: rgba(243, 238, 227, 0.20);
+    --accent: #d97757;
+    --accent-2: #e8906c;
+    --accent-soft: rgba(217, 119, 87, 0.16);
+    --gold: #d0a54d;
+    --sage: #93a98c;
+    --slate: #8ca3b5;
+    --dsh: #d97757;
+    --opencode: #93a98c;
+    --codex: #d0a54d;
+    --danger: #e0796c;
+    --ok: #93a98c;
+    --shadow: 0 24px 52px -26px rgba(0, 0, 0, 0.8), 0 4px 16px -10px rgba(0, 0, 0, 0.5);
+    --soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+    --on-accent: #22110a;
+    --panel: #232220;
+  }
+
+  /* ═════════════════════════════════════════════
+     风格皮肤：纸感（默认）/ 科幻 / 仙侠 / 西幻
+     ═════════════════════════════════════════════ */
+  .ambient {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  }
+  .ambient canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .9; }
+  .ambient .veil { position: absolute; inset: 0; }
+  .card > canvas#fx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; opacity: 0.9; }
+  .deco { position: absolute; display: none; pointer-events: none; z-index: 0; }
+  .card > header, .card > main, .card > footer { position: relative; z-index: 1; }
+  .card { z-index: 2; }
+
+  /* ── 科幻 ── */
+  html[data-skin="scifi"] {
+    --paper: #050810;
+    --card: rgba(9, 14, 26, 0.78);
+    --card-2: rgba(18, 27, 46, 0.66);
+    --card-3: rgba(26, 38, 62, 0.6);
+    --ink: #e8f1ff;
+    --muted: #93a7c8;
+    --dim: #64789a;
+    --line: rgba(120, 180, 255, 0.14);
+    --line-strong: rgba(120, 190, 255, 0.28);
+    --accent: #4fd8ff;
+    --accent-2: #7ce8ff;
+    --accent-soft: rgba(79, 216, 255, 0.14);
+    --gold: #ffd479;
+    --sage: #6fe3b0;
+    --slate: #9db4ff;
+    --dsh: #4fd8ff;
+    --opencode: #8f7bff;
+    --codex: #ffd479;
+    --danger: #ff7b8a;
+    --ok: #58e2ae;
+    --on-accent: #04141c;
+    --panel: #0c1422;
+    --shadow: 0 30px 70px -28px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(79, 216, 255, 0.08), 0 0 52px -20px rgba(79, 216, 255, 0.4);
+    --serif: "Segoe UI Variable Display", "Segoe UI", system-ui, "Bahnschrift", "Microsoft YaHei UI", sans-serif;
+  }
+  html[data-skin="scifi"] .card {
+    background-color: rgba(10, 15, 27, 0.95);
+    background-image:
+      linear-gradient(160deg, rgba(79, 216, 255, 0.07), transparent 42%),
+      linear-gradient(200deg, rgba(143, 123, 255, 0.08), transparent 52%);
+  }
+  html[data-skin="scifi"] .card::before { display: none; }
+  html[data-skin="scifi"] .card::after {
+    background: radial-gradient(420px circle at var(--mx, 80%) var(--my, 0%), rgba(79, 216, 255, 0.12), transparent 66%);
+  }
+  html[data-skin="scifi"] .ambient .veil {
+    background:
+      radial-gradient(520px 300px at 86% -8%, rgba(79, 216, 255, 0.16), transparent 70%),
+      radial-gradient(460px 340px at -6% 108%, rgba(143, 123, 255, 0.18), transparent 70%),
+      linear-gradient(180deg, rgba(3, 6, 12, 0.15), rgba(3, 6, 12, 0.6));
+  }
+  html[data-skin="scifi"] .deco-grid {
+    display: block; left: -12%; right: -12%; bottom: -16%; height: 44%;
+    background-image:
+      linear-gradient(rgba(79, 216, 255, 0.22) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(79, 216, 255, 0.16) 1px, transparent 1px);
+    background-size: 36px 28px;
+    transform: perspective(300px) rotateX(64deg); transform-origin: 50% 100%;
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 48%);
+    mask-image: linear-gradient(180deg, transparent, #000 48%);
+    opacity: 0.26;
+  }
+  html[data-skin="scifi"] .deco-orbit { display: block; right: -76px; top: -76px; width: 280px; height: 280px; color: #4fd8ff; opacity: 0.22; }
+
+  /* ── 仙侠 ── */
+  html[data-skin="xianxia"] {
+    --paper: #f2eee2;
+    --card: rgba(250, 247, 238, 0.9);
+    --card-2: rgba(238, 232, 218, 0.82);
+    --card-3: rgba(230, 223, 205, 0.8);
+    --ink: #243128;
+    --muted: #5f6f61;
+    --dim: #8a9384;
+    --line: rgba(36, 49, 40, 0.12);
+    --line-strong: rgba(36, 49, 40, 0.22);
+    --accent: #2f6f5e;
+    --accent-2: #3f8a74;
+    --accent-soft: rgba(47, 111, 94, 0.12);
+    --gold: #a8823a;
+    --sage: #6f8a6a;
+    --slate: #5e7385;
+    --dsh: #2f6f5e;
+    --opencode: #8a9a7a;
+    --codex: #a8823a;
+    --danger: #a5483c;
+    --ok: #5f7d5a;
+    --on-accent: #f7f3e8;
+    --panel: #faf7ee;
+    --shadow: 0 26px 56px -28px rgba(38, 56, 44, 0.4), 0 3px 12px -8px rgba(38, 56, 44, 0.18);
+  }
+  html[data-skin="xianxia"] .card {
+    background-color: rgba(250, 247, 238, 0.96);
+  }
+  html[data-skin="xianxia"] .card::after {
+    background: radial-gradient(420px circle at var(--mx, 80%) var(--my, 0%), rgba(168, 130, 58, 0.09), transparent 68%);
+  }
+  html[data-skin="xianxia"] .ambient .veil {
+    background:
+      radial-gradient(440px 280px at 82% -4%, rgba(198, 218, 202, 0.7), transparent 70%),
+      radial-gradient(380px 320px at -4% 104%, rgba(214, 226, 210, 0.65), transparent 72%),
+      linear-gradient(180deg, rgba(242, 238, 226, 0.25), rgba(224, 220, 206, 0.55));
+  }
+  html[data-skin="xianxia"] .deco-mountains { display: block; left: 0; right: 0; bottom: 0; height: 46%; color: #3f5c4c; opacity: 0.22; }
+  html[data-skin="xianxia"] .deco-moon {
+    display: block; right: 26px; top: 16px; width: 54px; height: 54px; border-radius: 50%;
+    background: radial-gradient(circle at 38% 36%, #fffdf4, #ece5cc 58%, rgba(236, 229, 204, 0) 72%);
+    filter: blur(0.6px); opacity: 0.55;
+  }
+
+  /* ── 西幻 ── */
+  html[data-skin="fantasy"] {
+    --paper: #141021;
+    --card: rgba(23, 18, 34, 0.82);
+    --card-2: rgba(35, 27, 50, 0.7);
+    --card-3: rgba(46, 36, 64, 0.62);
+    --ink: #f0e6d2;
+    --muted: #bda98a;
+    --dim: #8a7962;
+    --line: rgba(214, 186, 140, 0.16);
+    --line-strong: rgba(214, 186, 140, 0.3);
+    --accent: #c9a24a;
+    --accent-2: #e0be6a;
+    --accent-soft: rgba(201, 162, 74, 0.16);
+    --gold: #d9b25c;
+    --sage: #8fae86;
+    --slate: #8fa3c0;
+    --dsh: #d9b25c;
+    --opencode: #8fae86;
+    --codex: #c07a52;
+    --danger: #d97b6a;
+    --ok: #8fae86;
+    --on-accent: #1d1508;
+    --panel: #1a1426;
+    --shadow: 0 32px 66px -30px rgba(0, 0, 0, 0.88), 0 0 44px -22px rgba(201, 162, 74, 0.45);
+  }
+  html[data-skin="fantasy"] .card {
+    background-color: rgba(24, 19, 35, 0.95);
+    background-image: linear-gradient(170deg, rgba(201, 162, 74, 0.06), transparent 46%);
+  }
+  html[data-skin="fantasy"] .card::before { display: none; }
+  html[data-skin="fantasy"] .card::after {
+    background: radial-gradient(420px circle at var(--mx, 80%) var(--my, 0%), rgba(201, 162, 74, 0.12), transparent 66%);
+  }
+  html[data-skin="fantasy"] .ambient .veil {
+    background:
+      radial-gradient(520px 320px at 84% -6%, rgba(94, 68, 140, 0.4), transparent 70%),
+      radial-gradient(440px 340px at -4% 106%, rgba(201, 162, 74, 0.14), transparent 72%),
+      linear-gradient(180deg, rgba(10, 7, 18, 0.2), rgba(10, 7, 18, 0.7));
+  }
+  html[data-skin="fantasy"] .deco-castle { display: block; left: 0; right: 0; bottom: 0; height: 44%; color: #c9a24a; opacity: 0.18; }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: auto;
+    background: transparent;
+    overflow: hidden;
+    font-family: var(--sans);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    user-select: none;
+    cursor: default;
+  }
+
+  body { padding: 10px; }
+
+  .card {
+    position: relative;
+    width: 100%;
+    height: auto;
+    max-height: calc(100vh - 20px);
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--card);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: rise 0.55s var(--ease) both;
+  }
+
+  /* 极轻的纸纹，只在浅色下出现，深色里几乎看不见 */
+  .card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.5;
+    background-image: repeating-linear-gradient(0deg, rgba(35, 33, 29, 0.018) 0 1px, transparent 1px 3px);
+    mix-blend-mode: multiply;
+  }
+  /* ── 字体与主色：与皮肤正交，可任意组合 ── */
+  html[data-font="serif"] { --sans: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "STSong", "SimSun", serif; --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Songti SC", "STSong", "SimSun", serif; }
+  html[data-font="mono"] { --sans: "Cascadia Mono", "Cascadia Code", "Consolas", "SFMono-Regular", "Microsoft YaHei UI", monospace; --serif: "Cascadia Mono", "Consolas", "SFMono-Regular", "Microsoft YaHei UI", monospace; }
+  html[data-font="kai"] { --sans: "KaiTi", "STKaiti", "Kaiti SC", "Microsoft YaHei UI", serif; --serif: "KaiTi", "STKaiti", "Kaiti SC", "Songti SC", serif; }
+  html[data-font="round"] { --sans: "Microsoft YaHei UI", "PingFang SC", "Segoe UI Variable Text", "Segoe UI", sans-serif; --serif: "Microsoft YaHei UI", "PingFang SC", "Segoe UI Variable Text", sans-serif; letter-spacing: .01em; }
+  html[data-tint="clay"] { --accent: #c15f3c; }
+  html[data-tint="jade"] { --accent: #2f7d63; }
+  html[data-tint="violet"] { --accent: #7a5cae; }
+  html[data-tint="gold"] { --accent: #a8823a; }
+  html[data-tint="azure"] { --accent: #3e7bb6; }
+  html[data-tint="rose"] { --accent: #b2506b; }
+  html[data-tint] { --accent-2: color-mix(in oklab, var(--accent) 64%, #f6ead9); --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent); --on-accent: #fff; }
+  html[data-tint="violet"], html[data-tint="azure"], html[data-tint="clay"] { --on-accent: #fff; }
+
+  /* 底色：只改纸感的纸面与卡片，氛围/图片不动 */
+  html[data-skin="paper"][data-tone="cool"] { --paper: #edf0f4; --card: #f7f9fc; --card-2: #e7edf3; --card-3: #dfe6ee; }
+  html[data-skin="paper"][data-tone="sage"] { --paper: #eef2e8; --card: #f9fbf4; --card-2: #e7efdf; --card-3: #dee8d4; }
+  html[data-skin="paper"][data-tone="blush"] { --paper: #f7efeb; --card: #fdf8f5; --card-2: #f2e5de; --card-3: #ecdad2; }
+  html[data-theme="dark"][data-skin="paper"][data-tone="cool"] { --paper: #171a1f; --card: #1f232a; --card-2: #262b33; --card-3: #2e3440; }
+  html[data-theme="dark"][data-skin="paper"][data-tone="sage"] { --paper: #171c15; --card: #1f251c; --card-2: #262d22; --card-3: #2e3528; }
+  html[data-theme="dark"][data-skin="paper"][data-tone="blush"] { --paper: #1d1718; --card: #251d1f; --card-2: #2d2325; --card-3: #35292b; }
+  html[data-theme="dark"] .card::before { display: none; }
+
+  /* 跟随指针的暖光，很淡，只为“活的”质感 */
+  .card::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
+    border-radius: inherit; opacity: 0.9;
+    background: radial-gradient(360px circle at var(--mx, 78%) var(--my, 0%), rgba(193, 95, 60, 0.07), transparent 68%);
+    transition: opacity 0.4s ease;
+  }
+  html[data-theme="dark"] .card::after {
+    background: radial-gradient(360px circle at var(--mx, 78%) var(--my, 0%), rgba(217, 119, 87, 0.10), transparent 68%);
+  }
+
+  .card > * { position: relative; z-index: 1; }
+  /* 装饰层必须脱离文档流，否则会把内容整个推到下面 */
+  .card > canvas#fx, .card > .deco, .card > .clouds { position: absolute; z-index: 0; pointer-events: none; }
+
+  body.is-compact .card { max-height: none; }
+  body { overflow: hidden; }
+  body.is-compact #btn-layers, body.is-compact #btn-wide, body.is-compact #btn-cal, body.is-compact #btn-pin { display: none; }
+  body.is-compact .morehint, body.is-compact .grip { display: none; }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(9px) scale(0.988); }
+    to { opacity: 1; transform: none; }
+  }
+
+  header {
+    -webkit-app-region: drag;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 13px 13px 10px; gap: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand { display: flex; align-items: center; gap: 9px; min-width: 0; }
+
+  .orb {
+    width: 26px; height: 26px; border-radius: 50%; flex: 0 0 auto;
+    background: conic-gradient(from 210deg, var(--accent), var(--gold), var(--sage), var(--accent));
+    box-shadow: 0 0 0 1px var(--line), 0 6px 16px -8px var(--accent);
+    position: relative;
+  }
+  .orb::after {
+    content: ""; position: absolute; inset: 6.5px; border-radius: 50%;
+    background:
+      radial-gradient(circle at 34% 28%, #fffdf8, #f7e6d6 46%, #e7c9b3 100%);
+    box-shadow: inset 0 0 0 0.5px rgba(120, 70, 45, 0.25);
+  }
+  /* 常驻呼吸动画已停：软件合成下它会一直逼着整窗重绘 */
+  @keyframes breathe {
+    0%, 100% { box-shadow: 0 0 0 1px var(--line), 0 6px 14px -8px var(--accent); }
+    50% { box-shadow: 0 0 0 1px var(--line-strong), 0 8px 20px -6px var(--accent); }
+  }
+
+  .titles { min-width: 0; flex: 0 1 auto; }
+  .titles b {
+    display: block; font-family: var(--serif); font-size: 14.5px; font-weight: 600;
+    letter-spacing: 0.2px; color: var(--ink); line-height: 1.25;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .titles small {
+    display: block; font-size: 10px; color: var(--dim); margin-top: 2px;
+    letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .spacer { flex: 1 1 auto; }
+
+  .icon-btn {
+    -webkit-app-region: no-drag;
+    width: 24px; height: 24px; border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--dim); font-size: 12px; line-height: 1;
+    display: grid; place-items: center; cursor: pointer;
+    transition: transform 0.16s var(--ease), background 0.16s, color 0.16s, border-color 0.16s;
+  }
+  .icon-btn:hover { background: var(--card-2); color: var(--ink); border-color: var(--line); transform: translateY(-1px); }
+  .icon-btn:active { transform: scale(0.9); }
+  .icon-btn.on { color: #fff; background: var(--accent); border-color: transparent; box-shadow: 0 4px 10px -6px var(--accent); }
+  html[data-theme="dark"] .icon-btn.on { color: #201208; }
+  .icon-btn.close:hover { background: var(--danger); color: #fff; border-color: transparent; }
+
+  main {
+    flex: 1 1 auto; min-height: 0; padding: 13px 15px 11px;
+    display: flex; flex-direction: column; gap: 12px;
+    overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  main::-webkit-scrollbar, .models::-webkit-scrollbar, .srclist::-webkit-scrollbar, #monthpanel::-webkit-scrollbar { width: 6px; }
+  main::-webkit-scrollbar-thumb, .models::-webkit-scrollbar-thumb, .srclist::-webkit-scrollbar-thumb, #monthpanel::-webkit-scrollbar-thumb {
+    background: transparent; border-radius: 999px; transition: background 0.2s;
+  }
+  main:hover::-webkit-scrollbar-thumb, .models:hover::-webkit-scrollbar-thumb,
+  .srclist:hover::-webkit-scrollbar-thumb, #monthpanel:hover::-webkit-scrollbar-thumb { background: var(--line-strong); }
+  main::-webkit-scrollbar-thumb:hover, .models::-webkit-scrollbar-thumb:hover, .srclist::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+  main::-webkit-scrollbar-track, .models::-webkit-scrollbar-track, .srclist::-webkit-scrollbar-track { background: transparent; }
+  main > * { flex: 0 0 auto; }
+
+  /* 逐块浮现（只在首次挂载时播一次，之后靠状态过渡） */
+  main > * { animation: fadeUp 0.5s var(--ease) both; }
+  main > *:nth-child(1) { animation-delay: 0.02s; }
+  main > *:nth-child(2) { animation-delay: 0.05s; }
+  main > *:nth-child(3) { animation-delay: 0.08s; }
+  main > *:nth-child(4) { animation-delay: 0.11s; }
+  main > *:nth-child(5) { animation-delay: 0.13s; }
+  main > *:nth-child(6) { animation-delay: 0.15s; }
+  main > *:nth-child(7) { animation-delay: 0.17s; }
+  main > *:nth-child(8) { animation-delay: 0.19s; }
+  main > *:nth-child(9) { animation-delay: 0.21s; }
+  main > *:nth-child(10) { animation-delay: 0.23s; }
+  main > *:nth-child(n + 11) { animation-delay: 0.25s; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(7px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .hero .label {
+    font-size: 9.5px; color: var(--dim); letter-spacing: 0.14em; text-transform: uppercase;
+  }
+  .hero .value {
+    font-family: var(--serif); font-size: 37px; font-weight: 500; line-height: 1;
+    letter-spacing: -0.02em; margin-top: 4px; color: var(--ink);
+    font-variant-numeric: lining-nums tabular-nums;
+    transition: color 0.3s;
+  }
+  .hero .value em { font-style: normal; font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--dim); margin-left: 3px; }
+  .hero .side { text-align: right; padding-bottom: 3px; }
+  .hero .money {
+    font-family: var(--serif); font-size: 16px; font-weight: 500; color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .hero .calls { font-size: 9.5px; color: var(--dim); margin-top: 4px; letter-spacing: 0.02em; }
+
+  .grand {
+    display: grid; grid-template-columns: 1.2fr 1fr 0.92fr; gap: 0;
+    border-radius: 13px; overflow: hidden;
+    border: 1px solid var(--line);
+    background: var(--card-2);
+    box-shadow: var(--soft), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    padding: 10px 4px;
+  }
+  html[data-theme="dark"] .grand { box-shadow: var(--soft), inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+  .grand .g {
+    display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    padding: 1px 10px; border-left: 1px solid var(--line);
+    border-radius: 9px; transition: background 0.2s;
+  }
+  .grand .g:first-child { border-left: 0; }
+  .grand .g i {
+    font-style: normal; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
+  }
+  .grand .g b {
+    font-family: var(--serif); font-size: 21px; font-weight: 500; line-height: 1.1;
+    letter-spacing: -0.01em; font-variant-numeric: lining-nums tabular-nums; color: var(--ink);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .grand .g b.cost { color: var(--accent); }
+  .grand .g b em { font-style: normal; font-family: var(--sans); font-size: 11.5px; font-weight: 500; margin-left: 2px; }
+  .grand .g small { font-size: 8px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .hint { font-size: 9.5px; color: var(--dim); letter-spacing: 0.01em; padding: 0 2px; line-height: 1.5; }
+  .hint b { color: var(--muted); font-weight: 600; }
+
+  .viewbar {
+    display: flex; align-items: center; gap: 8px; font-size: 10px; color: var(--muted);
+    border: 1px solid var(--line); background: var(--accent-soft);
+    border-radius: 9px; padding: 5px 6px 5px 9px;
+    animation: fadeUp 0.3s var(--ease) both;
+  }
+  .viewbar b { color: var(--ink); font-weight: 600; }
+  .viewclear {
+    margin-left: auto; border: 0; border-radius: 6px; padding: 3px 8px; cursor: pointer;
+    background: var(--card); color: var(--accent); font-size: 9.5px; font-weight: 600;
+    transition: background 0.15s, transform 0.15s;
+  }
+  .viewclear:hover { background: var(--card-3); }
+  .viewclear:active { transform: scale(0.95); }
+
+  .chips { display: flex; gap: 7px; }
+  .chip {
+    flex: 1 1 0; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--card); padding: 6px 9px 7px; box-shadow: var(--soft);
+  }
+  .chip i { display: block; font-style: normal; font-size: 8.5px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .chip b { display: block; font-size: 12.5px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+  .section { display: flex; flex-direction: column; gap: 7px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; font-size: 10px; color: var(--dim); }
+  .section-head b { font-size: 11px; color: var(--ink); font-weight: 600; letter-spacing: 0.02em; }
+
+  .split { height: 7px; border-radius: 999px; overflow: hidden; display: flex; background: var(--card-2); gap: 2px; }
+  .split span { height: 100%; transition: width 0.7s var(--ease); }
+
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; }
+  .legend .item {
+    display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--muted);
+    border: 1px solid transparent; border-radius: 7px; padding: 2px 6px; cursor: pointer;
+    transition: background 0.16s, border-color 0.16s, color 0.16s, transform 0.16s var(--ease);
+  }
+  .legend .item:hover { background: var(--card-2); color: var(--ink); transform: translateY(-1px); }
+  .legend .item.active { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+  .dot { width: 6px; height: 6px; border-radius: 2px; flex: 0 0 auto; }
+  .legend em { font-style: normal; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .legend .item > span:last-child { color: var(--dim); font-size: 9px; margin-left: 1px; }
+
+  .bars { display: flex; align-items: flex-end; gap: 4px; height: 46px; }
+  .bars .col {
+    flex: 1 1 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+    gap: 4px; height: 100%; cursor: pointer;
+  }
+  .bars .bar {
+    width: 100%; border-radius: 5px 5px 3px 3px; min-height: 3px;
+    background: linear-gradient(180deg, var(--accent), rgba(193, 95, 60, 0.32));
+    transition: height 0.6s var(--ease), transform 0.2s var(--ease), filter 0.2s;
+    transform-origin: bottom;
+  }
+  .bars .col:hover .bar { transform: translateY(-2px); filter: saturate(1.15); }
+  .bars .col.sel .bar { box-shadow: 0 0 0 1.5px var(--ink) inset; }
+  .bars .col.sel .tick { color: var(--ink); font-weight: 700; }
+  .bars .col.today .bar {
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    box-shadow: 0 0 16px -8px var(--accent);
+  }
+  html[data-theme="dark"] .bars .col.today .bar { background: linear-gradient(180deg, var(--accent-2), var(--accent)); box-shadow: 0 0 16px -8px var(--accent); }
+  .bars .col.empty .bar { background: var(--card-2); }
+  .bars .tick { font-size: 8px; color: var(--dim); height: 9px; letter-spacing: 0.02em; }
+  .bars .col.today .tick { color: var(--ink); font-weight: 650; }
+  .bars .col:last-child .tick { transform: translateX(-3px); }
+
+  .peak { display: flex; align-items: flex-end; gap: 4px; height: 34px; }
+  .peak .h { flex: 1 1 0; border-radius: 4px 4px 2px 2px; min-height: 3px; background: var(--sage); opacity: 0.35; transition: height 0.5s var(--ease); }
+  .peak .h.zero { background: var(--card-2); opacity: 1; }
+  .peak .h.peak { background: var(--gold); opacity: 0.95; box-shadow: 0 0 12px -4px var(--gold); }
+  .rhythm { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+  .rhythm .h { flex: 1 1 0; border-radius: 3px 3px 2px 2px; min-height: 2px; background: var(--sage); opacity: 0.4; transition: height 0.5s var(--ease); }
+  .rhythm .h.zero { background: var(--card-2); opacity: 1; }
+  .rhythm .h.now { background: var(--accent); opacity: 1; box-shadow: 0 0 12px -4px var(--accent); }
+  .ticks { display: flex; justify-content: space-between; font-size: 8px; color: var(--dim); letter-spacing: 0.04em; }
+
+  .times { display: flex; gap: 7px; }
+  .time-card {
+    flex: 1 1 0; border: 1px solid var(--line); border-radius: 11px; padding: 8px 10px;
+    background: var(--card); box-shadow: var(--soft);
+    transition: transform 0.18s var(--ease), border-color 0.18s, box-shadow 0.18s;
+  }
+  .time-card:hover { transform: translateY(-1px); border-color: var(--line-strong); box-shadow: 0 8px 18px -14px rgba(52, 41, 26, 0.5); }
+  .time-card i { font-style: normal; font-size: 8.5px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .time-card b { display: block; font-family: var(--serif); font-size: 16px; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .time-card small { font-size: 8.5px; color: var(--dim); }
+
+  .learn-ico { margin-right: 5px; filter: saturate(0.75); }
+  .learnbar { display: flex; height: 6px; border-radius: 4px; overflow: hidden; background: var(--card-2); margin: 2px 0 6px; }
+  .learnbar i { display: block; height: 100%; }
+  .learnrow {
+    display: flex; align-items: center; gap: 6px; padding: 6px 8px; margin-top: 4px;
+    border: 1px solid var(--line); border-radius: 9px; background: var(--card);
+    font-size: 10px; box-shadow: var(--soft);
+    transition: border-color 0.16s, transform 0.16s var(--ease);
+  }
+  .learnrow:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+  .learnrow .lt { flex: 0 0 auto; max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); }
+  .learnrow .ltag { flex: 0 0 auto; font-size: 8px; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 1px 4px; letter-spacing: 0.04em; }
+  .learnrow .ls { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .learnempty { font-size: 10px; color: var(--dim); padding: 2px 0 4px; }
+  #learn-hint { margin-top: 2px; }
+
+  .models { display: flex; flex-direction: column; gap: 5px; max-height: 126px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  .model { display: flex; align-items: center; gap: 7px; font-size: 10.5px; }
+  .model .name { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .model .bar { width: 54px; height: 3.5px; border-radius: 3px; background: var(--card-2); overflow: hidden; flex: 0 0 auto; }
+  .model .bar span { display: block; height: 100%; border-radius: 3px; transition: width 0.6s var(--ease); }
+  .model .num { font-variant-numeric: tabular-nums; color: var(--muted); flex: 0 0 auto; font-size: 10px; }
+  .model.clickable { cursor: pointer; border-radius: 6px; padding: 1px 2px; margin: -1px -2px; transition: background 0.18s var(--ease); }
+  .model.clickable:hover { background: var(--card-2); }
+  .peak .h, .rhythm .h { cursor: pointer; }
+  .learnrow.clickable { cursor: pointer; }
+  .learnrow.clickable:hover { background: color-mix(in oklab, var(--ink) 6%, transparent); border-radius: 6px; }
+  .pricechip.clickable { cursor: pointer; }
+  html[data-font="custom"] { --sans: var(--custom-font); --serif: var(--custom-font); }
+  .empty-hint { font-size: 10px; color: var(--dim); padding: 2px 0; }
+
+  footer {
+    border-top: 1px solid var(--line); padding: 8px 14px 10px;
+    display: flex; align-items: center; gap: 7px; font-size: 9px; color: var(--dim);
+    white-space: nowrap; flex-wrap: nowrap; letter-spacing: 0.01em;
+  }
+  footer .src { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  footer .src .dot { width: 5px; height: 5px; border-radius: 50%; }
+  footer .dot.bad { background: var(--danger); }
+  footer .dot.good { background: var(--ok); }
+  footer .dot.idle { background: var(--gold); }
+  footer .grow { flex: 1 1 auto; }
+  .pricechip {
+    font-size: 8.5px; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 1px 7px; letter-spacing: 0.02em;
+  }
+  .srclist { display: flex; flex-direction: column; gap: 4px; max-height: 142px; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+  #src-more { margin-top: 3px; cursor: pointer; }
+  .srcrow {
+    display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--muted);
+    padding: 4px 7px; border-radius: 8px; transition: background 0.16s;
+  }
+  .srcrow.live { cursor: pointer; }
+  .srcrow.live:hover { background: var(--card-2); }
+  .srcrow.sel { background: var(--accent-soft); color: var(--ink); }
+  .srcrow .name { flex: 0 0 auto; color: var(--ink); font-weight: 550; }
+  .srcrow .note { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--dim); font-size: 9px; }
+  .srcrow .amt { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 9px; }
+  .srcrow .dot { width: 5px; height: 5px; border-radius: 50%; flex: 0 0 auto; }
+  .srcrow .dot.on { background: var(--ok); }
+  .srcrow .dot.off { background: var(--line-strong); }
+  .srcrow .dot.err { background: var(--danger); }
+  .srcrow .price { font-size: 8px; color: var(--dim); border: 1px solid var(--line); border-radius: 4px; padding: 0 3px; }
+
+  .grip {
+    position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px;
+    -webkit-app-region: no-drag; cursor: nwse-resize; opacity: 0.4;
+    transition: opacity 0.16s;
+    background:
+      linear-gradient(135deg, transparent 46%, var(--muted) 47%, var(--muted) 53%, transparent 54%),
+      linear-gradient(135deg, transparent 68%, var(--dim) 69%, var(--dim) 75%, transparent 76%);
+    border-bottom-right-radius: var(--radius);
+  }
+  .grip:hover, body.is-gripping .grip { opacity: 0.95; }
+  body.is-gripping { cursor: nwse-resize; }
+  body.is-gripping * { user-select: none; }
+
+  footer .refresh { -webkit-app-region: no-drag; cursor: pointer; color: var(--muted); transition: color 0.15s; }
+  footer .refresh:hover { color: var(--accent); }
+  footer .refresh:active { transform: scale(0.94); }
+
+  /* 收起态 */
+  .compact { display: none; }
+  body.is-compact .card main, body.is-compact .card footer, body.is-compact .card header .titles small { display: none; }
+  body.is-compact .card header { border-bottom: 0; padding: 9px 13px 4px; }
+  body.is-compact .card header .titles b { font-size: 13px; }
+  body.is-compact .orb { width: 21px; height: 21px; }
+  body.is-compact .icon-btn { width: 21px; height: 21px; }
+  body.is-compact .compact { display: flex; align-items: center; gap: 10px; padding: 0 15px 12px; animation: fadeUp 0.3s var(--ease); }
+  .compact .kv { font-family: var(--serif); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+  .compact .kv.tokens { color: var(--ink); }
+  .compact .kv small { font-family: var(--sans); font-size: 9px; color: var(--dim); font-weight: 500; margin-left: 2px; }
+  .compact .sep { width: 1px; height: 15px; background: var(--line); }
+  .compact .grow { flex: 1 1 auto; }
+  .compact .hint { font-size: 9px; color: var(--dim); }
+
+  /* 日历浮层 */
+  .calwrap { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; }
+  .calmask { position: absolute; inset: 0; background: rgba(28, 24, 18, 0.34); backdrop-filter: blur(3px); animation: fadeIn 0.2s ease; }
+  .cal {
+    position: relative; width: calc(100% - 26px); max-height: calc(100% - 26px); overflow-y: auto;
+    border-radius: 16px; border: 1px solid var(--line);
+    background: var(--panel); box-shadow: 0 22px 50px -20px rgba(30, 22, 12, 0.5);
+    padding: 12px 12px 10px; animation: popIn 0.26s var(--ease);
+  }
+  @keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(10px) scale(0.985) } to { opacity: 1; transform: none } }
+  .cal-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+  .cal-head b { font-family: var(--serif); font-size: 14px; color: var(--ink); letter-spacing: 0.02em; }
+  .cal-nav {
+    width: 24px; height: 24px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card-2); color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+  .cal-nav:hover { color: var(--ink); background: var(--card-3); }
+  .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-week i { font-style: normal; text-align: center; font-size: 8.5px; color: var(--dim); padding: 2px 0 4px; letter-spacing: 0.04em; }
+  .cal-grid i {
+    font-style: normal; height: 27px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+    font-size: 10.5px; color: var(--dim); position: relative; transition: background 0.15s, transform 0.15s var(--ease);
+  }
+  .cal-grid i.out { color: rgba(120, 112, 98, 0.35); }
+  .cal-grid i.has { color: var(--ink); background: var(--accent-soft); cursor: pointer; }
+  .cal-grid i.has::after { content: ''; position: absolute; bottom: 4px; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); }
+  .cal-grid i.has:hover { transform: translateY(-1px); background: rgba(193, 95, 60, 0.22); }
+  .cal-grid i.today { box-shadow: inset 0 0 0 1px var(--ink); }
+  .cal-grid i.sel { background: var(--accent); color: #fff; font-weight: 600; }
+  .cal-grid i.sel::after { background: #fff; }
+  .cal-foot { margin-top: 9px; font-size: 8.5px; color: var(--dim); line-height: 1.6; }
+
+  /* 宽视图 */
+  body.is-wide main { display: block; padding-right: 338px; }
+  body.is-compact #monthpanel { display: none !important; }
+  body.is-wide #monthpanel {
+    display: flex; position: absolute; top: 70px; right: 10px; width: 322px;
+    max-height: calc(100% - 158px); overflow: auto; z-index: 5;
+  }
+  #monthpanel {
+    display: none; flex-direction: column; gap: 9px; padding: 12px;
+    border-radius: 14px; background: var(--card-2); border: 1px solid var(--line);
+    animation: fadeUp 0.35s var(--ease);
+  }
+  .mp-head { display: flex; align-items: center; gap: 4px; }
+  .mp-head b { flex: 1; text-align: center; font-family: var(--serif); font-size: 13.5px; letter-spacing: 0.02em; }
+  .mp-nav {
+    width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: var(--muted); cursor: pointer; font-size: 12px; line-height: 1;
+    transition: background 0.15s, color 0.15s;
+  }
+  .mp-nav:hover { background: var(--accent-soft); color: var(--accent); }
+  .mp-week, .mp-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .mp-week span { text-align: center; font-size: 8px; color: var(--dim); letter-spacing: 0.04em; }
+  .mp-grid i {
+    font-style: normal; position: relative; height: 34px; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-size: 10px; color: var(--dim); transition: background 0.15s, transform 0.15s var(--ease);
+  }
+  .mp-grid i.has { color: var(--ink); cursor: pointer; background: var(--accent-soft); }
+  .mp-grid i u { text-decoration: none; font-size: 6.5px; color: var(--dim); letter-spacing: -0.2px; }
+  .mp-grid i:hover { transform: translateY(-1px); background: rgba(193, 95, 60, 0.22); }
+  .mp-grid i.today { box-shadow: inset 0 0 0 1px var(--ink); }
+  .mp-grid i.sel { background: var(--accent); color: #fff; }
+  .mp-grid i.sel u { color: rgba(255, 255, 255, 0.8); }
+  .mp-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .mp-sum div { background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 7px 8px; }
+  .mp-sum i { display: block; font-size: 8px; color: var(--dim); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; }
+  .mp-sum b { font-family: var(--serif); font-size: 13.5px; font-weight: 500; }
+  .mp-tools { font-size: 9px; color: var(--muted); line-height: 1.8; }
+  .mp-actions { display: flex; gap: 6px; }
+  .mp-actions button {
+    flex: 1; border: 1px solid var(--line); background: var(--card); color: var(--muted);
+    border-radius: 8px; font-size: 9px; padding: 6px 0; cursor: pointer;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .mp-actions button:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  [hidden] { display: none !important; }
+
+  #layers {
+    position: absolute; top: 56px; right: 10px; z-index: 30; display: none; flex-direction: column; gap: 1px;
+    padding: 10px 11px; border-radius: 12px; background: var(--panel);
+    border: 1px solid var(--line); box-shadow: 0 20px 44px -22px rgba(30, 22, 12, 0.45);
+    min-width: 186px; animation: popIn 0.2s var(--ease);
+  }
+  #layers.on { display: flex; }
+  #layers label { display: flex; align-items: center; gap: 7px; font-size: 10px; color: var(--muted); padding: 3px 2px; cursor: pointer; }
+  #layers label:hover { color: var(--ink); }
+  #layers input { accent-color: var(--accent); }
+  #layers .medirow { margin-top: 3px; margin-bottom: 2px; }
+  #layers .medirow select {
+    flex: 1 1 auto; min-width: 0; font-size: 9.5px; padding: 3px 4px; color: var(--ink);
+    background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; outline: none;
+  }
+  #layers .medirow button { padding: 3px 6px; font-size: 10px; line-height: 1.2; }
+  #layers .lh { font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); margin: 2px 0 4px; }
+  #layers .customrow { display: flex; align-items: center; gap: 6px; }
+  #layers .customrow .lbl2 { font-size: 9px; color: var(--dim); flex: 0 0 auto; }
+  #layers .customrow input[type="text"] { flex: 1 1 auto; min-width: 0; background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 10px; padding: 3px 6px; outline: none; }
+  #layers .customrow input[type="text"]:focus { border-color: var(--accent); }
+  #layers .customrow input[type="color"] { width: 24px; height: 20px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: none; }
+  #layers .lrow { display: flex; gap: 5px; margin-top: 6px; }
+  #layers .lrow button {
+    flex: 1; font-size: 9px; padding: 5px 0; border-radius: 7px; border: 1px solid var(--line);
+    background: var(--card-2); color: var(--muted); cursor: pointer; transition: background 0.15s, color 0.15s;
+  }
+  #layers .lrow button:hover { background: var(--accent-soft); color: var(--accent); }
+  #layers .lrow button.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  html[data-theme="dark"] #layers .lrow button.on { color: #22110a; }
+
+  /* 主色色板 */
+  #tint-row { flex-wrap: wrap; gap: 5px; }
+  #tint-row button { flex: 0 0 auto; }
+  #tint-row button::before {
+    content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+    margin-right: 4px; vertical-align: -1px;
+    background: var(--sw, transparent);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.12);
+  }
+  #tint-row button[data-tint="auto"]::before { background: linear-gradient(90deg, #c15f3c, #2f7d63, #7a5cae); }
+  #tint-row button[data-tint="auto"]::before { box-shadow: none; }
+  #tint-custom { flex: 0 0 26px; width: 26px; height: 22px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: transparent; cursor: pointer; }
+  #tint-custom::-webkit-color-swatch-wrapper { padding: 2px; }
+  #tint-custom::-webkit-color-swatch { border: none; border-radius: 5px; }
+
+  /* 时长口径切换 */
+  .metricbar { display: flex; align-items: center; gap: 8px; padding: 0 2px; }
+  .metricbar .lbl { font-size: 8px; color: var(--dim); white-space: nowrap; letter-spacing: 0.12em; text-transform: uppercase; }
+  .seg {
+    display: flex; flex: 1 1 auto; padding: 2px; border-radius: 10px;
+    border: 1px solid var(--line); background: var(--card-2);
+  }
+  .seg button {
+    flex: 1 1 0; border: 0; background: transparent; color: var(--dim); font-size: 9.5px;
+    padding: 5px 6px; border-radius: 8px; cursor: pointer;
+    transition: background 0.22s var(--ease), color 0.22s, transform 0.16s var(--ease);
+  }
+  .seg button.on { color: #fff; background: var(--accent); font-weight: 600; box-shadow: 0 4px 12px -8px var(--accent); }
+  html[data-theme="dark"] .seg button.on { color: #241209; }
+  .seg button:not(.on):hover { color: var(--ink); background: var(--card-3); }
+  .seg button:active { transform: scale(0.97); }
+
+  .clickable { cursor: pointer; }
+  .clickable:active { transform: scale(0.985); }
+  .grand .g.clickable:hover { background: var(--card-3); }
+  .grand .g.clickable:active { transform: scale(0.99); }
+
+  body.no-notes .hint.soft { display: none !important; }
+
+  /* 明细浮层 */
+  #sheetwrap { position: absolute; inset: 0; z-index: 26; display: none; align-items: flex-end; justify-content: center; }
+  #sheetwrap.on { display: flex; }
+  .sheetmask { position: absolute; inset: 0; background: rgba(28, 24, 18, 0.36); backdrop-filter: blur(3px); animation: fadeIn 0.18s ease; }
+  .sheet {
+    position: relative; width: 100%; max-height: 88%; display: flex; flex-direction: column;
+    border-radius: 18px 18px 8px 8px; border: 1px solid var(--line);
+    background: var(--panel); box-shadow: 0 -22px 50px -22px rgba(30, 22, 12, 0.5);
+    animation: sheetUp 0.32s var(--ease);
+  }
+  @keyframes sheetUp { from { transform: translateY(30px); opacity: 0.4 } to { transform: none; opacity: 1 } }
+  .sheet-head { display: flex; align-items: center; gap: 8px; padding: 13px 14px 8px; }
+  .sheet-head b { font-family: var(--serif); font-size: 14px; letter-spacing: 0.02em; }
+  .sheet-head span { font-size: 8.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-close {
+    margin-left: auto; flex: 0 0 auto; width: 24px; height: 24px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card-2); color: var(--muted); cursor: pointer; font-size: 11px;
+    transition: background 0.15s, color 0.15s, transform 0.15s;
+  }
+  .sheet-close:hover { color: var(--ink); background: var(--card-3); }
+  .sheet-close:active { transform: scale(0.92); }
+  .sheet-body { padding: 0 14px 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; }
+  .sh-kpis { display: flex; gap: 7px; }
+  .sh-kpi { flex: 1 1 0; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--line); background: var(--card-2); }
+  .sh-kpi i { font-style: normal; font-size: 8px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .sh-kpi b { display: block; font-family: var(--serif); font-size: 15px; font-weight: 500; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .sh-kpi small { font-size: 8px; color: var(--dim); }
+  .sh-sec { border: 1px solid var(--line); border-radius: 12px; padding: 10px 11px; background: var(--card); }
+  .sh-sec h4 { margin: 0 0 7px; font-size: 8.5px; font-weight: 600; color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .sh-row { display: flex; align-items: center; gap: 7px; font-size: 9.5px; padding: 4px 0; }
+  .sh-row .nm { flex: 0 0 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+  .sh-row .bar { flex: 1 1 auto; height: 6px; border-radius: 4px; background: var(--card-2); overflow: hidden; }
+  .sh-row .bar i { display: block; height: 100%; border-radius: 4px; background: var(--accent); transition: width 0.5s var(--ease); }
+  .sh-row .vv { flex: 0 0 auto; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 9px; }
+  .sh-note { font-size: 8.5px; color: var(--dim); line-height: 1.6; }
+
+  /* 数值更新时轻微“跳一下” */
+  .bump { animation: bump 0.42s var(--ease); }
+  @keyframes bump {
+    0% { transform: none; }
+    35% { transform: translateY(-1px) scale(1.025); color: var(--accent); }
+    100% { transform: none; }
+  }
+
+  /* 切换主题时平滑过渡 */
+  html.theming *, html.theming *::before, html.theming *::after {
+    transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+  }
+  html.skinning *, html.skinning *::before, html.skinning *::after {
+    transition: background-color 0.45s ease, color 0.4s ease, border-color 0.45s ease, box-shadow 0.45s ease, opacity 0.4s ease !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+  .morehint {
+    position: absolute; right: 12px; bottom: 46px; width: 26px; height: 26px;
+    display: grid; place-items: center; border-radius: 50%;
+    font-size: 13px; line-height: 1; color: var(--muted);
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.14);
+    cursor: pointer; z-index: 6; opacity: 0; transform: translateY(3px);
+    transition: opacity .22s ease, transform .22s ease; pointer-events: none;
+  }
+  .morehint.on { opacity: .92; transform: none; pointer-events: auto; }
+  .deco-orbit, .deco-mountains, .deco-castle { transition: transform .35s ease-out; will-change: transform; }
+  body.live .card:hover .deco-orbit { transform: translate3d(calc(var(--px, 0) * 6px), calc(var(--py, 0) * 6px), 0); }
+  body.live .card:hover .deco-mountains { transform: translate3d(calc(var(--px, 0) * 4px), calc(var(--py, 0) * 3px), 0); }
+  body.live .card:hover .deco-castle { transform: translate3d(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 3px), 0); }
+  .morehint:hover { color: var(--ink); border-color: var(--line-strong); }
+  .morehint.pulse { animation: hintPulse 2.2s ease-in-out 3; }
+  @keyframes hintPulse { 0%,100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+
+  /* ── 预渲染动效层：只做 transform / opacity，不为每帧重绘内容 ── */
+  .orb::before {
+    content: ''; position: absolute; inset: -4px; border-radius: 50%;
+    background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.9), rgba(255,255,255,0) 46%);
+    animation: orbBreathe 10s steps(14, end) infinite;
+    will-change: transform, opacity; pointer-events: none;
+  }
+  @keyframes orbBreathe { 0%,100% { transform: scale(.9); opacity: .5; } 50% { transform: scale(1.1); opacity: .95; } }
+  html[data-skin="scifi"] .orb { box-shadow: 0 0 12px rgba(79,216,255,.45), 0 0 30px rgba(143,123,255,.28); }
+
+  @keyframes orbitSpin { to { transform: rotate(360deg); } }
+  .deco-meteor { display: none; }
+  html[data-skin="scifi"] .deco-meteor { display: none !important; }
+  html[data-skin="scifi"] .deco-meteor.m1 { left: 64%; top: 9%; }
+  html[data-skin="scifi"] .deco-meteor.m2 { left: 26%; top: 26%; width: 86px; animation-delay: 5.6s; }
+  @keyframes meteor {
+    0% { transform: translate3d(30px,-14px,0) rotate(22deg); opacity: 0; }
+    5% { opacity: .95; }
+    17% { transform: translate3d(-250px,118px,0) rotate(22deg); opacity: 0; }
+    100% { opacity: 0; }
+  }
+  .deco-petals, .deco-embers { display: none; }
+  html[data-skin="xianxia"] .deco-petals, html[data-skin="fantasy"] .deco-embers {
+    display: block; position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  .deco-petals i, .deco-embers i { position: absolute; display: block; will-change: transform, opacity; }
+  html[data-skin="xianxia"] .deco-petals i {
+    width: 7px; height: 5px; border-radius: 60% 40% 55% 45%;
+    background: rgba(196,160,86,.45);
+    animation: petalFall 32s steps(10, end) infinite;
+  }
+  @keyframes petalFall {
+    0% { transform: translate3d(0,-12px,0) rotate(0deg); opacity: 0; }
+    10% { opacity: .75; }
+    60% { transform: translate3d(46px,320px,0) rotate(210deg); opacity: .6; }
+    100% { transform: translate3d(-30px,640px,0) rotate(420deg); opacity: 0; }
+  }
+  html[data-skin="fantasy"] .deco-embers i {
+    width: 3px; height: 3px; border-radius: 50%;
+    background: rgba(201,162,74,.8);
+    animation: emberRise 26s steps(10, end) infinite;
+  }
+  @keyframes emberRise {
+    0% { transform: translate3d(0,80px,0) scale(.6); opacity: 0; }
+    12% { opacity: .9; }
+    70% { opacity: .55; }
+    100% { transform: translate3d(-26px,-160px,0) scale(1.1); opacity: 0; }
+  }
+
+  #bgm { display: none; }
+  body.no-ambient .ambient-video { display: none !important; }
+  body.no-ambient .ambient-still { display: block !important; opacity: 0.9; }
+  body.no-ambient .ambient-scrim { opacity: .55; }
+  .ambient-loop { display: none; }
+  html[data-skin="scifi"] .ambient-still, html[data-skin="xianxia"] .ambient-still, html[data-skin="fantasy"] .ambient-still,
+  html[data-skin="scifi"] .ambient-loop, html[data-skin="xianxia"] .ambient-loop, html[data-skin="fantasy"] .ambient-loop {
+    display: block; position: absolute; left: 0; top: 56px; width: 100%; height: 300px;
+    object-fit: cover; object-position: top center; z-index: 0; pointer-events: none; opacity: 0.9;
+    border-radius: 20px 20px 0 0;
+  }
+  .ambient-video { display: none; position: absolute; left: 0; top: 56px; width: 100%; height: 300px; object-fit: cover; object-position: top center; z-index: 0; pointer-events: none; opacity: 1; }
+  html[data-skin="scifi"] .ambient-video, html[data-skin="xianxia"] .ambient-video, html[data-skin="fantasy"] .ambient-video { display: block; }
+  html[data-skin="xianxia"] .ambient-video { opacity: 0.82; }
+  html[data-skin="fantasy"] .ambient-video { opacity: 0.96; }
+  .ambient-scrim { display: none; position: absolute; left: 0; top: 56px; width: 100%; height: 300px; z-index: 0; pointer-events: none; }
+  html[data-skin="scifi"] .ambient-scrim { display: block; background: linear-gradient(180deg, rgba(5,9,18,.55) 0%, rgba(5,9,18,.24) 36%, rgba(5,9,18,.12) 66%, var(--card) 100%); }
+  html[data-skin="xianxia"] .ambient-scrim { display: block; background: linear-gradient(180deg, rgba(250,247,238,.74) 0%, rgba(250,247,238,.46) 38%, rgba(250,247,238,.20) 68%, var(--card) 100%); }
+  html[data-skin="fantasy"] .ambient-scrim { display: block; background: linear-gradient(180deg, rgba(14,10,22,.58) 0%, rgba(14,10,22,.26) 36%, rgba(14,10,22,.13) 66%, var(--card) 100%); }
+  html[data-skin="xianxia"] .ambient-still { opacity: 0.6; }
+  html[data-skin="fantasy"] .ambient-still { opacity: 0.66; }
+  .ambient-fade { display: none; position: absolute; left: 0; top: 56px; width: 100%; height: 300px; z-index: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 58%, var(--card) 100%); }
+  html[data-skin="scifi"] .ambient-fade, html[data-skin="xianxia"] .ambient-fade, html[data-skin="fantasy"] .ambient-fade { display: block; }
+  /* ── 粒子浮云：纯 CSS 图层，steps() 慢速位移，避免逐帧重绘 ── */
+  .clouds { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  body.no-ambient .clouds { display: none; }
+  .clouds i {
+    position: absolute; border-radius: 50%; opacity: .5; will-change: transform;
+    background: radial-gradient(closest-side, var(--cloud-a), transparent 72%);
+  }
+  .clouds i:nth-child(even) { background: radial-gradient(closest-side, var(--cloud-b), transparent 74%); opacity: .42; }
+  .clouds i:nth-child(1) { width: 300px; height: 130px; left: -80px; top: 34px; animation: cloudA 104s steps(104, end) infinite alternate; }
+  .clouds i:nth-child(2) { width: 260px; height: 120px; right: -90px; top: 120px; animation: cloudB 122s steps(122, end) infinite alternate; }
+  .clouds i:nth-child(3) { width: 340px; height: 150px; left: -110px; top: 380px; animation: cloudC 138s steps(138, end) infinite alternate; }
+  .clouds i:nth-child(4) { width: 280px; height: 128px; right: -100px; top: 520px; animation: cloudD 116s steps(116, end) infinite alternate; }
+  .clouds i:nth-child(5) { width: 320px; height: 140px; left: -120px; bottom: 150px; animation: cloudB 148s steps(148, end) infinite alternate-reverse; }
+  .clouds i:nth-child(6) { width: 250px; height: 112px; right: -80px; bottom: 60px; animation: cloudA 131s steps(131, end) infinite alternate-reverse; }
+  .clouds::after {
+    content: ''; position: absolute; inset: -24px; opacity: .85;
+    background-image:
+      radial-gradient(1.7px 1.7px at 12% 68%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.3px 1.3px at 27% 34%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.9px 1.9px at 41% 78%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.4px 1.4px at 56% 22%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.6px 1.6px at 66% 58%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 74% 86%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.8px 1.8px at 84% 40%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.3px 1.3px at 91% 72%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.5px 1.5px at 33% 55%, var(--mote) 50%, transparent 52%),
+      radial-gradient(1.2px 1.2px at 51% 46%, var(--mote) 50%, transparent 52%);
+    animation: moteDrift 64s steps(64, end) infinite alternate;
+  }
+  @keyframes cloudA { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(54px, -12px, 0) } }
+  @keyframes cloudB { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(-46px, 10px, 0) } }
+  @keyframes cloudC { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(38px, 14px, 0) } }
+  @keyframes cloudD { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(-34px, -10px, 0) } }
+  @keyframes moteDrift { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(-14px, -8px, 0) } }
+  /* 每套皮肤的云色（默认纸感：暖白 + 一点点陶土） */
+  :root { --cloud-a: rgba(255, 255, 255, .62); --cloud-b: rgba(193, 95, 60, .10); --mote: rgba(193, 95, 60, .45); }
+  html[data-skin="scifi"] { --cloud-a: rgba(79, 216, 255, .20); --cloud-b: rgba(143, 123, 255, .22); --mote: rgba(120, 226, 255, .55); }
+  html[data-skin="xianxia"] { --cloud-a: rgba(255, 255, 255, .80); --cloud-b: rgba(47, 111, 94, .12); --mote: rgba(168, 130, 58, .45); }
+  html[data-skin="fantasy"] { --cloud-a: rgba(143, 123, 255, .18); --cloud-b: rgba(201, 162, 74, .14); --mote: rgba(201, 162, 74, .50); }
+  html[data-theme="dark"] { --cloud-a: rgba(255, 240, 220, .10); --cloud-b: rgba(217, 119, 87, .12); }
+
+
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true">
+  <div class="veil"></div>
+</div>
+<div class="card">
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div class="deco deco-grid" aria-hidden="true"></div>
+  <svg class="deco deco-orbit" viewBox="0 0 280 280" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true">
+    <circle cx="140" cy="140" r="126" opacity=".55"/>
+    <circle cx="140" cy="140" r="92" opacity=".35"/>
+    <circle cx="140" cy="140" r="52" opacity=".22"/>
+    <circle cx="238" cy="78" r="2.6" fill="currentColor" stroke="none"/>
+    <circle cx="46" cy="196" r="1.8" fill="currentColor" stroke="none"/>
+  </svg>
+  <svg class="deco deco-mountains" viewBox="0 0 360 240" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 206 L52 128 L88 164 L132 88 L178 152 L218 108 L262 172 L314 100 L360 154 L360 240 L0 240Z" fill="currentColor" opacity=".10"/>
+    <path d="M0 222 L42 176 L78 202 L118 154 L162 206 L210 164 L252 210 L298 172 L360 208 L360 240 L0 240Z" fill="currentColor" opacity=".18"/>
+  </svg>
+  <div class="deco deco-moon" aria-hidden="true"></div>
+  <svg class="deco deco-castle" viewBox="0 0 360 220" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 220 V168 H18 V150 H30 V168 H52 V138 H64 V124 H78 V138 H94 V168 H118 V112 H132 V96 H148 V112 H164 V168 H190 V132 H204 V118 H218 V132 H234 V168 H258 V106 H274 V168 H298 V144 H312 V168 H332 V152 H344 V168 H360 V220 Z" fill="currentColor" opacity=".13"/>
+    <path d="M132 96 L140 82 L148 96 Z M258 112 L266 98 L274 112 Z M64 124 L71 112 L78 124 Z" fill="currentColor" opacity=".18"/>
+  </svg>
+  <div class="clouds" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <img id="ambient-still" class="ambient-still" alt="" aria-hidden="true" draggable="false" />
+  <video id="ambient-video" class="ambient-video" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+  <div class="ambient-scrim" aria-hidden="true"></div>
+  <div class="ambient-fade" aria-hidden="true"></div>
+  <audio id="bgm" loop preload="auto" aria-hidden="true"></audio>
+
+  <div class="deco deco-meteor m1" aria-hidden="true"></div>
+  <div class="deco deco-meteor m2" aria-hidden="true"></div>
+  <div class="deco deco-petals" aria-hidden="true"><i style="left:12%;animation-duration:34s;animation-delay:-3s"></i><i style="left:34%;animation-duration:31s;animation-delay:-9s"></i><i style="left:58%;animation-duration:36s;animation-delay:-1s"></i><i style="left:76%;animation-duration:33s;animation-delay:-13s"></i><i style="left:90%;animation-duration:35s;animation-delay:-6s"></i></div>
+  <div class="deco deco-embers" aria-hidden="true"><i style="left:14%;animation-duration:28s;animation-delay:-2s"></i><i style="left:32%;animation-duration:32s;animation-delay:-7s"></i><i style="left:55%;animation-duration:30s;animation-delay:-4s"></i><i style="left:72%;animation-duration:34s;animation-delay:-10s"></i><i style="left:88%;animation-duration:29s;animation-delay:-1s"></i></div>
+
+  <header>
+    <div class="brand">
+      <div class="orb"></div>
+      <div class="titles">
+        <b>用量罗盘</b>
+        <small id="subtitle">正在读取…</small>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btn-back" title="回到今天" style="display:none">‹</button>
+    <button class="icon-btn" id="btn-layers" title="布局：显示 / 隐藏哪些块">⋯</button>
+    <button class="icon-btn" id="btn-wide" title="宽视图：右侧常驻整月">宽</button>
+    <button class="icon-btn" id="btn-cal" title="日历：选任意一天看">📅</button>
+    <button class="icon-btn on" id="btn-pin" title="窗口置顶">顶</button>
+    <button class="icon-btn" id="btn-compact" title="收起成小条">－</button>
+    <button class="icon-btn close" id="btn-close" title="退出挂件">×</button>
+  </header>
+
+  <div class="compact">
+    <span class="kv tokens" id="c-tokens">—</span>
+    <span class="sep"></span>
+    <span class="kv" id="c-cost">—</span>
+    <span class="sep"></span>
+    <span class="kv" id="c-time">—</span>
+    <span class="grow"></span>
+    <span class="hint" id="c-hint">今日</span>
+  </div>
+
+  <main>
+    <div class="hero">
+      <div>
+        <div class="label" id="hero-label">今日 Token</div>
+        <div class="value clickable" id="today-tokens" data-sheet="tokens">—</div>
+      </div>
+      <div class="side">
+        <div class="money clickable" id="today-cost" data-sheet="tokens" title="点开看 token / 费用明细">—</div>
+        <div class="calls" id="today-calls">—</div>
+      </div>
+    </div>
+
+    <!-- 累计大数：一眼能看到这台机器一共花了多少 -->
+    <div class="grand" id="grand">
+      <div class="g clickable" data-sheet="tokens">
+        <i id="grand-tok-label">累计 Token</i>
+        <b id="grand-tokens">—</b>
+        <small id="grand-calls">—</small>
+      </div>
+      <div class="g clickable" data-sheet="tokens">
+        <i>累计花费</i>
+        <b id="grand-cost" class="cost">—</b>
+        <small>API 标价</small>
+      </div>
+      <div class="g clickable" data-sheet="time">
+        <i>累计时长</i>
+        <b id="grand-time">—</b>
+        <small id="grand-time-sub">活跃区间</small>
+      </div>
+    </div>
+
+    <div class="metricbar">
+      <span class="lbl">时长口径</span>
+      <div class="seg" id="metric-seg">
+        <button type="button" data-open="0" class="on">使用时间</button>
+        <button type="button" data-open="1">打开时间</button>
+      </div>
+    </div>
+
+    <div class="viewbar" id="viewbar" style="display:none">
+      <span id="view-label">—</span>
+      <button class="viewclear" id="btn-clear">回到今天</button>
+    </div>
+
+    <div class="chips">
+      <div class="chip"><i>输入</i><b id="in-tokens">—</b></div>
+      <div class="chip"><i>输出</i><b id="out-tokens">—</b></div>
+      <div class="chip"><i>缓存读</i><b id="cache-tokens">—</b></div>
+    </div>
+
+    <div class="hint soft" id="hint">点<b>日期柱</b>看当天明细 · 点<b>工具名</b>只看这一类</div>
+
+    <div class="section" id="split-section">
+      <div class="section-head"><b id="split-title">今天的工具占比</b><span id="tools-total">—</span></div>
+      <div class="split" id="split"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+
+    <div class="section" id="days-section">
+      <div class="section-head"><b>近 14 天</b><span id="days-total">—</span></div>
+      <div class="bars" id="bars"></div>
+    </div>
+
+    <div class="section" id="peak-section">
+      <div class="section-head"><b>活跃时段 · 近 14 天</b><span id="peak-note">—</span></div>
+      <div class="peak" id="peak"></div>
+      <div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+
+    <div class="section" id="rhythm-section">
+      <div class="section-head"><b id="rhythm-title">今天的节奏</b><span id="rhythm-total">—</span></div>
+      <div class="rhythm" id="rhythm"></div>
+      <div class="ticks"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>
+    </div>
+
+    <div class="times">
+      <div class="time-card clickable" id="card-today" data-sheet="time" title="点开看时长明细"><i id="today-time-label">今日时长</i><b id="today-time">—</b><small id="today-time-sub">活跃区间合并</small></div>
+      <div class="time-card clickable" id="card-week" data-sheet="time" title="点开看时长明细"><i>本周</i><b id="week-time">—</b><small id="week-tokens">—</small></div>
+    </div>
+
+    <div class="section" id="learning-section">
+      <div class="section-head"><b class="clickable" data-sheet="learn" title="点开看 AI 学习明细"><span class="learn-ico">📚</span>AI 学习</b><span id="learn-note">—</span></div>
+      <div class="learn" id="learn"></div>
+      <div class="hint soft" id="learn-hint"></div>
+    </div>
+
+    <div class="section" id="models-section">
+      <div class="section-head"><b id="models-title">今日模型</b><span id="models-total">—</span></div>
+      <div class="models" id="models"></div>
+    </div>
+
+    <div class="section" id="src-section">
+      <div class="section-head"><b>这台电脑上的 AI</b><span id="srclist-note">—</span></div>
+      <div class="srclist" id="srclist"></div>
+      <div class="srcrow live srcmore" id="src-more" style="display:none"></div>
+      <div class="hint soft" id="unknown-hint" style="display:none"></div>
+    </div>
+  </main>
+
+    <div class="morehint" id="more-hint">↓ 继续下滑看更多</div>
+  <footer>
+    <div class="src">
+      <span class="dot good" id="dot-sum"></span><span id="src-summary">读取中…</span>
+    </div>
+    <div class="grow"></div>
+    <span id="price-note" class="pricechip" title="">价目 —</span>
+    <span class="refresh" id="btn-refresh" title="立刻重新统计">刷新</span>
+    <span id="updated">—</span>
+  </footer>
+
+  <div id="layers">
+    <div class="lh">显示哪些块</div>
+    <label><input type="checkbox" data-sec="split-section">工具占比</label>
+    <label><input type="checkbox" data-sec="days-section">近 14 天</label>
+    <label><input type="checkbox" data-sec="peak-section">活跃时段</label>
+    <label><input type="checkbox" data-sec="rhythm-section">今天的节奏</label>
+    <label><input type="checkbox" data-sec="learning-section">AI 学习</label>
+    <label><input type="checkbox" data-sec="models-section">模型</label>
+    <label><input type="checkbox" data-sec="src-section">这台电脑上的 AI</label>
+    <label style="border-top:1px solid var(--line); margin-top:5px; padding-top:7px"><input type="checkbox" id="opt-notes">显示说明文字</label>
+    <label><input type="checkbox" id="opt-sound" checked>交互音效</label>
+    <label><input type="checkbox" id="opt-music" checked>背景音乐</label>
+    <div class="lrow medirow"><select id="track-sel" title="选背景音乐"><option value="auto">跟随皮肤（内置）</option></select><button id="track-add" title="添加本机音乐（复制到 music 文件夹）">＋</button><button id="track-open" title="打开音乐文件夹">📂</button></div>
+    <label><input type="checkbox" id="opt-ambient" checked>氛围动画</label>
+    <div class="lrow medirow"><select id="clip-sel" title="选氛围视频"><option value="auto">跟随皮肤（内置）</option></select><button id="clip-add" title="添加本机视频（复制到 videos 文件夹）">＋</button><button id="clip-open" title="打开视频文件夹">📂</button></div>
+    <div class="lh" style="margin-top:6px">风格</div>
+    <div class="lrow" id="skin-row">
+      <button data-skin="paper">纸感</button><button data-skin="scifi">科幻</button><button data-skin="xianxia">仙侠</button><button data-skin="fantasy">西幻</button>
+    </div>
+    <div class="lh" style="margin-top:6px" id="theme-label">外观</div>
+    <div class="lrow" id="theme-row"><button id="thm-light">浅色</button><button id="thm-dark">深色</button></div>
+    <div class="lh" style="margin-top:6px">字体</div>
+    <div class="lrow" id="font-row"><button data-font="auto">默认</button><button data-font="serif">衬线</button><button data-font="mono">等宽</button><button data-font="kai">楷体</button></div>
+    <div class="lrow customrow">
+      <span class="lbl2">任意字体</span>
+      <input type="text" id="font-custom" placeholder="字体名，如：HarmonyOS Sans SC、霞鹜文楷" spellcheck="false">
+      <button id="font-apply">应用</button>
+    </div>
+    <div class="lh" style="margin-top:6px">字号</div>
+    <div class="lrow" id="zoom-row"><button data-zoom="0.9">小</button><button data-zoom="1">标准</button><button data-zoom="1.08">大</button><button data-zoom="1.16">特大</button></div>
+    <div class="lh" style="margin-top:6px">底色 <span style="font-weight:400;color:var(--dim)">· 纸感专属</span></div>
+    <div class="lrow tints" id="tone-row">
+      <button data-tone="auto" title="跟随纸感默认">默认</button>
+      <button data-tone="cool" style="--sw:#e7edf3">冷灰</button>
+      <button data-tone="sage" style="--sw:#e7efdf">豆绿</button>
+      <button data-tone="blush" style="--sw:#f2e5de">藕粉</button>
+      <input type="color" id="paper-custom" value="#f4f1e9" title="自定义纸面底色（纸感专属）">
+    </div>
+    <div class="lh" style="margin-top:6px">主色 <span style="font-weight:400;color:var(--dim)">· 可和字体任意组合</span></div>
+    <div class="lrow tints" id="tint-row">
+      <button data-tint="auto" title="跟随皮肤">默认</button>
+      <button data-tint="clay" style="--sw:#c15f3c">陶土</button>
+      <button data-tint="jade" style="--sw:#2f7d63">玉青</button>
+      <button data-tint="violet" style="--sw:#7a5cae">雾紫</button>
+      <button data-tint="gold" style="--sw:#a8823a">鎏金</button>
+      <button data-tint="azure" style="--sw:#3e7bb6">湖蓝</button>
+      <button data-tint="rose" style="--sw:#b2506b">绯红</button>
+      <input type="color" id="tint-custom" value="#c15f3c" title="自定义主色">
+    </div>
+    <div class="lrow"><button id="lay-all">全部显示</button><button id="lay-min">精简</button></div>
+  </div>
+
+  <div class="calwrap" id="calwrap" style="display:none">
+    <div class="calmask" id="calmask"></div>
+    <div class="cal">
+      <div class="cal-head">
+        <button class="cal-nav" id="cal-prev" title="上个月">‹</button>
+        <b id="cal-title">—</b>
+        <button class="cal-nav" id="cal-next" title="下个月">›</button>
+      </div>
+      <div class="cal-week"><i>一</i><i>二</i><i>三</i><i>四</i><i>五</i><i>六</i><i>日</i></div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-foot" id="cal-foot">—</div>
+    </div>
+  </div>
+
+  <div id="sheetwrap">
+    <div class="sheetmask" id="sheetmask"></div>
+    <div class="sheet">
+      <div class="sheet-head"><b id="sheet-title">明细</b><span id="sheet-sub"></span><button class="sheet-close" id="sheet-close" title="关闭">✕</button></div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+  </div>
+
+  <aside id="monthpanel"></aside>
+  <div class="grip" id="grip" title="拖动调宽度 · 双击回到默认"></div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id)
+
+  const TOOL_SHORT = {
+    dsh: 'DSH',
+    opencode: 'OpenCode',
+    codex: 'Codex',
+    'claude-code': 'Claude',
+    'gemini-app': 'Gemini',
+    qoder: 'Qoder',
+  }
+
+  const PALETTE = ['#c15f3c', '#6f8a6a', '#b0842f', '#5e7385', '#a4653f', '#8a7b66', '#c98b5e', '#7d8f7a']
+
+  function toolShort(id) {
+    return TOOL_SHORT[id] || String(id || '').replace(/^auto-/, '')
+  }
+
+  function toolColor(id) {
+    const fixed = { dsh: 'var(--dsh)', opencode: 'var(--opencode)', codex: 'var(--codex)' }
+    if (fixed[id]) return fixed[id]
+    let h = 0
+    for (let i = 0; i < String(id || '').length; i += 1) h = (h * 31 + String(id).charCodeAt(i)) >>> 0
+    return PALETTE[h % PALETTE.length]
+  }
+
+  function tokTotalOf(tokens) {
+    const t = tokens || {}
+    if (Number(t.total) > 0) return Number(t.total)
+    return (Number(t.input) || 0) + (Number(t.output) || 0) + (Number(t.cacheRead) || 0) +
+      (Number(t.cacheWrite) || 0) + (Number(t.reasoning) || 0)
+  }
+
+  function fmtTokens(n) {
+    const v = Number(n) || 0
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + '<em>B</em>'
+    if (v >= 1e7) return (v / 1e6).toFixed(1) + '<em>M</em>'
+    if (v >= 1e6) return (v / 1e6).toFixed(2) + '<em>M</em>'
+    if (v >= 1e4) return (v / 1e3).toFixed(1) + '<em>K</em>'
+    if (v >= 1e3) return (v / 1e3).toFixed(2) + '<em>K</em>'
+    return String(Math.round(v))
+  }
+
+  function modelTitle(x) {
+    let t = x.model + ' · ' + (x.priceName || '未匹配单价')
+    if (x.price) t += ' · $' + Number(x.price.input).toFixed(3) + '/M 输入 · $' + Number(x.price.output).toFixed(3) + '/M 输出'
+    if (x.priceEstimated) t += ' · 按通用价估算'
+    if (x.peakRatio > 0) t += ' · 当天约 ' + Math.round(x.peakRatio * 100) + '% token 落在高峰时段'
+    return t
+  }
+  function fmtPlain(n) { return fmtTokens(n).replace(/<\/?em>/g, '') }
+
+  function fmtMoney(n) {
+    const v = Number(n) || 0
+    if (v >= 1000) return '¥' + (v / 1000).toFixed(2) + 'k'
+    if (v >= 100) return '¥' + v.toFixed(0)
+    return '¥' + v.toFixed(2)
+  }
+
+  function fmtDuration(seconds) {
+    const s = Math.max(0, Math.round(Number(seconds) || 0))
+    if (s < 60) return s + 's'
+    const totalMin = Math.round(s / 60)
+    if (totalMin < 60) return totalMin + 'm'
+    const h = Math.floor(totalMin / 60)
+    const m = totalMin % 60
+    if (m === 0) return h + 'h'
+    return h + 'h' + String(m).padStart(2, '0')
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+  }
+
+  function fmtClock(ms) {
+    if (!ms) return '—'
+    const d = new Date(ms)
+    const p = (n) => String(n).padStart(2, '0')
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds())
+  }
+
+  // ── 时长口径：使用时间（活跃区间） / 打开时间（软件开着） ──
+  const OPEN_KEY = 'dsh-usage-hud:openmode'
+  let openMode = 'usage'
+  try { if (localStorage.getItem(OPEN_KEY) === '1') openMode = 'opened' } catch (err) { /* 忽略 */ }
+  function isOpenMode() { return openMode === 'opened' }
+  function openSecs(day) { let sec = 0; for (const a of Object.values((day && day.run) || {})) sec += a.seconds || 0; return sec }
+  function openSecsList(list) { let sec = 0; for (const a of list || []) sec += a.seconds || 0; return sec }
+
+  function weekday(dateKey) {
+    const parts = String(dateKey || '').split('-')
+    if (parts.length !== 3) return ''
+    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+    return ['日', '一', '二', '三', '四', '五', '六'][d.getDay()]
+  }
+
+  function shortDate(dateKey) {
+    const parts = String(dateKey || '').split('-')
+    if (parts.length !== 3) return String(dateKey || '')
+    return parts[1] + '-' + parts[2]
+  }
+
+  // 窗口标题精简：去掉站名后缀、多余空白、括号尾巴，太长的截断
+  function shortTitle(title) {
+    let t = String(title || '').replace(/\s+/g, ' ').trim()
+    t = t.replace(/\s*[-–—|]\s*(哔哩哔哩|bilibili|微信|YouTube|Microsoft Edge|Google Chrome|小红书|知乎)\s*$/i, '')
+    t = t.replace(/^\(\d+\)\s*/, '')
+    if (t.length > 34) t = t.slice(0, 33) + '…'
+    return t
+  }
+
+  let pinned = true
+  let compact = false
+  let zoom = 1
+  let fitRaf = 0
+  let fitTimer = 0
+  let fitSettle = 0
+  let lastSnap = null
+  const view = { day: null, tool: null }
+  let showIdle = false
+
+  function todayKeyOf(snap) {
+    return typeof snap.today === 'string' ? snap.today : (snap.today && snap.today.date) || ''
+  }
+
+  function currentDay(snap) {
+    const days = Array.isArray(snap.days) ? snap.days : []
+    const key = view.day || todayKeyOf(snap)
+    return days.find((d) => d.date === key) || days[days.length - 1] || { date: key, tokens: {}, total: 0, byTool: [], models: [], hours: {} }
+  }
+
+  function toolOf(day) {
+    if (!view.tool) return null
+    return (day.byTool || []).find((t) => t.id === view.tool) || null
+  }
+
+  function metrics(day) {
+    const tool = toolOf(day)
+    if (tool) {
+      const total = tokTotalOf(tool.tokens)
+      return {
+        tokens: tool.tokens || {}, costCny: Number(tool.costApiCny) || 0, calls: tool.calls,
+        activeSeconds: shareSeconds(day, total), recorded: 0,
+        label: tool.label, filtered: tool.label,
+      }
+    }
+    return {
+      tokens: day.tokens || {}, costCny: Number(day.costApiCny) || 0, calls: day.calls,
+      activeSeconds: day.activeSeconds, recorded: Number(day.costRecordedCny) || 0,
+      label: '全部 AI', filtered: null,
+    }
+  }
+
+  // 单工具在该天的活跃时长：按该工具 token 占比分摊当天合并时长，避免并发会话重复计时
+  function shareSeconds(day, toolTokens) {
+    const all = tokTotalOf(day.tokens)
+    const secs = Number(day.activeSeconds) || 0
+    if (!all) return 0
+    return secs * Math.min(1, toolTokens / all)
+  }
+
+  function toolTokensOf(day) {
+    if (!view.tool) return Number(day.total) || tokTotalOf(day.tokens)
+    const tool = (day.byTool || []).find((t) => t.id === view.tool)
+    return tokTotalOf(tool && tool.tokens)
+  }
+
+  const WEEK_LABEL = '近 7 天'
+
+  function weekAgg(snap) {
+    const acc = { tokens: 0, activeSeconds: 0 }
+    for (const d of (snap.days || []).slice(-14)) {
+      const tool = view.tool ? (d.byTool || []).find((t) => t.id === view.tool) : null
+      const tok = tool ? Number(tool.tokens && tool.tokens.total) || 0 : Number(d.tokens && d.tokens.total) || 0
+      acc.tokens += tok
+      acc.activeSeconds += tool ? shareSeconds(d, tok) : Number(d.activeSeconds) || 0
+    }
+    const w = snap.week || {}
+    return { tokens: Number(w.tokens) || acc.tokens, activeSeconds: view.tool ? acc.activeSeconds : Number(w.activeSeconds) || acc.activeSeconds }
+  }
+
+  function totalAgg(snap) {
+    if (!view.tool) {
+      return { tokens: Number(snap.totals && snap.totals.tokens) || 0, activeSeconds: Number(snap.totals && snap.totals.activeSeconds) || 0 }
+    }
+    const tool = (snap.toolTotals || {})[view.tool]
+    return { tokens: Number(tool && tool.total) || 0, activeSeconds: Number(tool && tool.activeSeconds) || 0 }
+  }
+
+  function scheduleFit() {
+    clearTimeout(fitTimer)
+    fitTimer = setTimeout(fitWindow, 120)
+  }
+
+  function fitWindow() {
+    if (compact || !window.compass || !window.compass.setHeight) return
+    cancelAnimationFrame(fitRaf)
+    fitRaf = requestAnimationFrame(() => {
+      const card = document.querySelector('.card')
+      if (!card) return
+      // 卡片自带 max-height(100vh)：窗口一缩小它就被卡住，量不出内容想长多高。用 main.scrollHeight 反推。
+      const mainEl = card.querySelector('main')
+      const chrome = mainEl ? card.getBoundingClientRect().height - mainEl.getBoundingClientRect().height : 0
+      const natural = mainEl ? Math.ceil(mainEl.scrollHeight + chrome) : Math.ceil(card.getBoundingClientRect().height)
+      const z = Number(window.__HUD_ZOOM) || 1
+      const height = Math.min(Math.ceil((natural + 20) * z), 1040)
+      window.compass.setHeight(height)
+      // 中文字体/滚动条到位后卡片还会再长一点，450ms 后再量一次兜底
+      clearTimeout(fitSettle)
+      fitSettle = setTimeout(() => {
+        if (compact || !card.isConnected) return
+        const again = (mainEl ? Math.ceil(mainEl.scrollHeight + (card.getBoundingClientRect().height - mainEl.getBoundingClientRect().height)) : Math.ceil(card.getBoundingClientRect().height)) + 20
+        const capped = Math.min(Math.ceil(again * (Number(window.__HUD_ZOOM) || 1)), 1040)
+        if (Math.abs(capped - height) > 2) window.compass.setHeight(capped)
+      }, 450)
+    })
+  }
+
+  function render(snap) {
+    if (!snap || !todayKeyOf(snap)) return
+    lastSnap = snap
+    const day = currentDay(snap)
+    const isToday = day.date === todayKeyOf(snap)
+    const m = metrics(day)
+    const tokens = m.tokens || {}
+    const total = tokTotalOf(tokens)
+
+    // 顶部选择条 + 返回按钮
+    const filtered = !!(view.day || view.tool)
+    $('btn-back').style.display = filtered ? 'grid' : 'none'
+    $('viewbar').style.display = filtered ? 'flex' : 'none'
+    $('hint').style.display = filtered ? 'none' : ''
+    if (filtered) {
+      $('view-label').innerHTML = '<b>' + shortDate(day.date) + ' 周' + weekday(day.date) + '</b>' +
+        (isToday ? ' · 今天' : '') + (m.filtered ? ' · 只看 ' + m.filtered : ' · 全部工具')
+    }
+
+    $('hero-label').textContent = isToday ? '今日 TOKEN' : '当日 TOKEN'
+    $('split-title').textContent = isToday ? '今天的工具占比' : '这天的工具占比'
+    $('today-time-label').textContent = (isToday ? '今日' : shortDate(day.date)) + (isOpenMode() ? '打开' : '时长')
+    $('models-title').textContent = isToday ? '今日模型' : '当天模型'
+    $('today-tokens').innerHTML = fmtTokens(total)
+    const money = $('today-cost')
+    money.textContent = '≈' + fmtMoney(m.costCny)
+    const pr = (snap.meta && snap.meta.pricing) || {}
+    money.title = '按当天生效的官方 API 单价算：token × 单价 × 汇率（1 美元 ≈ ¥' + ((snap.meta && snap.meta.cnyPerUsd) || 7.2) + '）' +
+      '；官方调价只影响调价之后的用量，历史按当时的价格' +
+      (pr.checkedAt ? '；最近核对 ' + fmtClock(pr.checkedAt) : '') +
+      (m.recorded ? '；账本里记的实际扣费 ¥' + m.recorded.toFixed(2) : '')
+    let callsLine = (m.calls || 0) + ' 次调用 · ' + fmtDuration(m.activeSeconds)
+    if (isToday && total <= 0) {
+      const prev = (snap.days || []).filter((d) => d.date !== day.date).pop()
+      if (prev && Number(prev.total) > 0) callsLine = '今天还没开始 · 昨天 ' + fmtPlain(prev.total) + ' tokens'
+    }
+    $('today-calls').textContent = callsLine
+
+    $('in-tokens').textContent = fmtPlain(tokens.input)
+    $('out-tokens').textContent = fmtPlain(tokens.output)
+    $('cache-tokens').textContent = fmtPlain(tokens.cacheRead)
+
+    $('c-tokens').innerHTML = fmtTokens(total)
+    $('c-cost').textContent = '≈' + fmtMoney(m.costCny)
+    $('c-time').textContent = fmtDuration(m.activeSeconds)
+    $('c-hint').textContent = (snap.activity && snap.activity.fresh && isToday) ? '正在使用' : (isToday ? '今日' : shortDate(day.date))
+
+    // 工具占比 / 筛选
+    const tools = Array.isArray(day.byTool) ? day.byTool : []
+    const split = $('split')
+    const legend = $('legend')
+    split.innerHTML = ''
+    legend.innerHTML = ''
+    if (!tools.length || tokTotalOf(day.tokens) <= 0) {
+      split.innerHTML = '<span style="width:100%;background:rgba(255,255,255,0.06)"></span>'
+      legend.innerHTML = '<span class="item" style="cursor:default">这天没有 AI 调用</span>'
+      $('tools-total').textContent = '0'
+    } else {
+      const dayTotal = tokTotalOf(day.tokens) || 1
+      for (const tool of tools) {
+        const share = tokTotalOf(tool.tokens) / dayTotal
+        const color = toolColor(tool.id)
+        if (!view.tool) {
+          const seg = document.createElement('span')
+          seg.style.width = Math.max(2, share * 100) + '%'
+          seg.style.background = color
+          seg.title = tool.label
+          split.appendChild(seg)
+        }
+        const item = document.createElement('span')
+        item.className = 'item' + (view.tool === tool.id ? ' active' : '')
+        item.innerHTML = '<span class="dot" style="background:' + color + '"></span>' +
+          '<span>' + tool.label + '</span><em>' + fmtTokens(tokTotalOf(tool.tokens)) + '</em>' +
+          '<span>' + Math.round(share * 100) + '%</span>'
+        item.title = '只看 ' + tool.label
+        item.addEventListener('click', () => {
+          view.tool = view.tool === tool.id ? null : tool.id
+          if (lastSnap) render(lastSnap)
+        })
+        legend.appendChild(item)
+      }
+      if (view.tool) {
+        const seg = document.createElement('span')
+        seg.style.width = '100%'
+        seg.style.background = toolColor(view.tool)
+        split.appendChild(seg)
+      }
+      $('tools-total').textContent = view.tool ? '只看 ' + (m.filtered || '') : fmtPlain(dayTotal) + ' tokens'
+    }
+
+    // 14 天
+    // 快照里可能带全部历史，柱状图只画最近 14 天
+    const allDays = Array.isArray(snap.days) ? snap.days : []
+    const days = allDays.slice(-14)
+    const max = Math.max(1, ...days.map((d) => toolTokensOf(d)))
+    const bars = $('bars')
+    bars.innerHTML = ''
+    let sum = 0
+    days.forEach((d, i) => {
+      const v = toolTokensOf(d)
+      sum += v
+      const isLast = i === days.length - 1
+      const col = document.createElement('div')
+      col.className = 'col' + (isLast ? ' today' : '') + (v <= 0 ? ' empty' : '') + (view.day === d.date ? ' sel' : '')
+      col.title = d.date + '（周' + weekday(d.date) + '）：' + fmtPlain(v) + ' tokens，' + fmtDuration(d.activeSeconds)
+      const bar = document.createElement('div')
+      bar.className = 'bar'
+      bar.style.height = Math.max(3, Math.round((v / max) * 36)) + 'px'
+      const tick = document.createElement('div')
+      tick.className = 'tick'
+      tick.textContent = isLast ? '今' : String(Number(String(d.date).slice(8)) || '')
+      col.appendChild(bar)
+      col.appendChild(tick)
+      col.addEventListener('click', () => {
+        if (isLast) view.day = null
+        else view.day = view.day === d.date ? null : d.date
+        if (lastSnap) render(lastSnap)
+      })
+      bars.appendChild(col)
+    })
+    $('days-total').textContent = fmtPlain(sum) + ' tokens'
+
+    // 近 14 天的活跃时段（几点最常用 AI）：把每天的小时桶加起来
+    {
+      const hours14 = new Array(24).fill(0)
+      for (const d of snap.days || []) {
+        const arr = d.hours && (view.tool ? (d.hours[view.tool] || d.hours.all) : d.hours.all)
+        if (!Array.isArray(arr)) continue
+        for (let h = 0; h < 24; h += 1) hours14[h] += Number(arr[h]) || 0
+      }
+      const total = hours14.reduce((a, b) => a + b, 0)
+      const peak = $('peak')
+      peak.innerHTML = ''
+      let best = 0
+      let bestSum = -1
+      for (let h = 0; h < 22; h += 1) {
+        const w = hours14[h] + hours14[h + 1] + hours14[h + 2]
+        if (w > bestSum) { bestSum = w; best = h }
+      }
+      const hourMax = Math.max(1, ...hours14)
+      const peakSet = new Set([best, best + 1, best + 2])
+      for (let h = 0; h < 24; h += 1) {
+        const v = hours14[h]
+        const bar = document.createElement('div')
+        bar.className = 'h' + (v <= 0 ? ' zero' : '') + (peakSet.has(h) ? ' peak' : '')
+        bar.style.height = Math.max(3, Math.round((v / hourMax) * 32)) + 'px'
+        bar.title = String(h).padStart(2, '0') + ':00 — ' + fmtDuration(v) + '\n点开看这个时段'
+        bar.dataset.sheet = 'peak:' + h
+        peak.appendChild(bar)
+      }
+      const share = total > 0 ? Math.round((bestSum / total) * 100) : 0
+      $('peak-note').textContent = total > 0 ? String(best).padStart(2, '0') + '–' + String(best + 3).padStart(2, '0') + ' 点最活跃 · 占 ' + share + '%' : '还没有活跃记录'
+      $('peak-section').style.display = view.day ? 'none' : ''
+    }
+
+    // 每小时活跃节奏（跟随选中的那天 / 那个工具）
+    $('rhythm-title').textContent = isToday ? '今天的节奏' : '这天的节奏'
+    {
+      const hourBuckets = (day.hours && (day.hours[view.tool || 'all'] || day.hours.all)) || (isToday ? snap.todayHourly : null)
+      const hourly = Array.isArray(hourBuckets) ? hourBuckets : []
+      const rhythm = $('rhythm')
+      rhythm.innerHTML = ''
+      const hourMax = Math.max(1, ...hourly.map((v) => Number(v) || 0))
+      const nowHour = new Date().getHours()
+      let busySeconds = 0
+      for (let h = 0; h < 24; h += 1) {
+        const v = Number(hourly[h]) || 0
+        busySeconds += v
+        const bar = document.createElement('div')
+        bar.className = 'h' + (v <= 0 ? ' zero' : '') + (h === nowHour ? ' now' : '')
+        bar.style.height = Math.max(2, Math.round((v / hourMax) * 32)) + 'px'
+        bar.title = String(h).padStart(2, '0') + ':00 — ' + fmtDuration(v) + '\n点开看这一小时'
+        bar.addEventListener('click', () => openSheet('rhythm:' + h))
+        rhythm.appendChild(bar)
+      }
+      const label = isToday ? '今天' : shortDate(day.date)
+      $('rhythm-total').textContent = busySeconds > 0 ? fmtDuration(busySeconds) + ' 有活动' : label + '没有活动'
+    }
+
+    // 累计大数：这台机器一共花了多少（比今日更醒目）
+    const all = totalAgg(snap)
+    const toolTotal = view.tool ? ((snap.toolTotals || {})[view.tool] || {}) : null
+    const allCost = toolTotal ? Number(toolTotal.costApiCny) || 0 : Number(snap.totals && snap.totals.costApiCny) || 0
+    const allCalls = toolTotal ? Number(toolTotal.calls) || 0 : Number(snap.totals && snap.totals.calls) || 0
+    $('grand-tok-label').textContent = view.tool ? (TOOL_SHORT[view.tool] || '该工具') + ' 累计' : '累计 Token'
+    $('grand-tokens').innerHTML = fmtTokens(all.tokens)
+    $('grand-cost').textContent = fmtMoney(allCost)
+    $('grand-calls').textContent = fmtPlain(allCalls) + ' 次调用'
+    $('grand-time').textContent = fmtDuration(isOpenMode() ? openSecsList((snap.learning || {}).runs) : all.activeSeconds)
+    $('grand-time-sub').textContent = isOpenMode() ? '软件开着' : '活跃区间'
+
+    // 今日 / 本周
+    const week = weekAgg(snap)
+    const weekCost = view.tool
+      ? (snap.days || []).reduce((sum, d) => sum + (Number((((d.byTool || []).find((t) => t.id === view.tool) || {}).costApiCny)) || 0), 0)
+      : Number(snap.week && snap.week.costApiCny) || 0
+    const L0 = snap.learning || {}
+    const lday = (L0.days || []).find((d) => d.date === day.date)
+    const dayOpen = openSecs(lday)
+    const weekOpen = (snap.days || []).slice(-7).reduce((sum, d) => {
+      const hit = (L0.days || []).find((x) => x.date === d.date)
+      return sum + openSecs(hit)
+    }, 0)
+    $('today-time').textContent = fmtDuration(isOpenMode() ? dayOpen : m.activeSeconds)
+    $('week-time').textContent = fmtDuration(isOpenMode() ? weekOpen : week.activeSeconds)
+    $('today-time-sub').textContent = isOpenMode() ? '软件开着的时间' : '活跃区间合并'
+    $('week-tokens').textContent = fmtMoney(weekCost) + ' · ' + fmtPlain(week.tokens) + ' tokens'
+
+    // AI 学习：只看前台窗口标题，AI 相关（含 B 站/公众号/ComfyUI/AIGC）才算
+    {
+      const L = snap.learning || {}
+      const box = $('learn')
+      box.innerHTML = ''
+      let appList = []
+      let hitDay = null
+      if (view.day) {
+        hitDay = hit
+        const hit = (L.days || []).find((x) => x.date === day.date)
+        const secs = hit ? Number(hit.seconds) || 0 : 0
+        $('learn-note').textContent = shortDate(day.date) + ' · ' + fmtDuration(secs)
+        $('learn-hint').textContent = '单日只显示合计 · 今天的学习明细在「今天」视图里'
+        if (secs <= 0) box.innerHTML = '<div class="learnempty">这天没有 AI 学习记录</div>'
+        if (hit && hit.apps) appList = Object.values(hit.apps)
+      } else {
+        const todaySecs = Number(L.todaySeconds) || 0
+        const weekSecs = Number(L.weekSeconds) || 0
+        $('learn-note').textContent = '今日 ' + fmtDuration(todaySecs) + ' · 本周 ' + fmtDuration(weekSecs)
+        const items = Array.isArray(L.items) ? L.items : []
+        if (!items.length) {
+          box.innerHTML = '<div class="learnempty">今天还没记录到 AI 相关内容</div>'
+        } else {
+          items.slice(0, 4).forEach((it) => {
+            const row = document.createElement('div')
+            row.className = 'learnrow'
+            row.title = it.title + '\n' + (it.count || 0) + ' 次 · ' + fmtDuration(it.seconds)
+            const main = document.createElement('span')
+            main.className = 'lt'
+            main.textContent = shortTitle(it.title)
+            const tag = document.createElement('span')
+            tag.className = 'ltag'
+            tag.textContent = it.label || '窗口'
+            const secs = document.createElement('span')
+            secs.className = 'ls'
+            secs.textContent = fmtDuration(it.seconds)
+            row.classList.add('clickable')
+            row.title += '\n点开看 AI 学习明细'
+            row.addEventListener('click', () => openSheet('learn'))
+            row.append(main, tag, secs)
+            box.append(row)
+          })
+        }
+        const unknown = items.length ? '' : '每 60 秒看一次前台窗口标题；'
+        const scan = Number(L.scanAt) || 0
+        appList = Array.isArray(L.appsToday) ? L.appsToday : []
+        const scanTxt = scan ? ' · 上次扫描 ' + new Date(scan).toLocaleTimeString('zh-CN', { hour12: false }) : ''
+        $('learn-hint').textContent = unknown + 'B 站视频、公众号、ComfyUI、AIGC 这类都算；不截图、只留文字' + scanTxt
+      }
+      if (appList.length) {
+        const row = document.createElement('div')
+        row.className = 'learnrow'
+        row.title = '按前台窗口统计的 AI 软件使用时间（Trae / Qoder / Cursor / LM Studio 等）；这些软件本地不写 token 数，只能算时间'
+        const main = document.createElement('span')
+        main.className = 'lt'
+        main.textContent = 'AI 软件前台'
+        const tag = document.createElement('span')
+        tag.className = 'ltag'
+        tag.textContent = '时长'
+        const secs = document.createElement('span')
+        secs.className = 'ls'
+        secs.textContent = appList.slice(0, 3).map((a) => a.label + ' ' + fmtDuration(a.seconds)).join(' · ')
+        row.append(main, tag, secs)
+        box.append(row)
+        $('learn-note').textContent += ' · 软件 ' + fmtDuration(appList[0].seconds)
+      }
+      // 软件“单纯打开”的时长（进程开着 + 电脑有人在用）
+      let runList = view.day ? Object.values((hitDay && hitDay.run) || {}) : (L.runsToday || [])
+      let runFallback = false
+      if (!runList.length && !view.day && Array.isArray(L.runs) && L.runs.length) { runList = L.runs; runFallback = true }
+      if (runList.length) {
+        const row = document.createElement('div')
+        row.className = 'learnrow'
+        row.title = '进程开着的时长：打开软件就算，休眠/锁屏（5 分钟没动电脑）不算'
+        const main = document.createElement('span')
+        main.className = 'lt'
+        main.textContent = '软件打开'
+        const tag = document.createElement('span')
+        tag.className = 'ltag'
+        tag.textContent = '运行'
+        const secs = document.createElement('span')
+        secs.className = 'ls'
+        secs.textContent = (runFallback ? '累计 ' : '') + runList.slice().sort((a, b) => b.seconds - a.seconds).slice(0, 4).map((a) => a.label + ' ' + fmtDuration(a.seconds)).join(' · ')
+        row.append(main, tag, secs)
+        box.append(row)
+      }
+      // 对话记录推算的时间（WorkBuddy 这类手机/电脑同步的工具）
+      let chatList = view.day ? Object.values((hitDay && hitDay.chat) || {}) : (L.chatsToday || [])
+      let chatFallback = false
+      if (!chatList.length && !view.day && Array.isArray(L.chats) && L.chats.length) { chatList = L.chats; chatFallback = true }
+      if (chatList.length) {
+        const row = document.createElement('div')
+        row.className = 'learnrow'
+        row.title = '按对话记录的起止时间推算：本地只有会话时间、正文在云端，属于粗算'
+        const main = document.createElement('span')
+        main.className = 'lt'
+        main.textContent = '对话记录'
+        const tag = document.createElement('span')
+        tag.className = 'ltag'
+        tag.textContent = '同步工具'
+        const secs = document.createElement('span')
+        secs.className = 'ls'
+        secs.textContent = (chatFallback ? '累计 ' : '') + chatList.slice(0, 3).map((a) => a.label + ' ' + fmtDuration(a.seconds)).join(' · ')
+        row.append(main, tag, secs)
+        box.append(row)
+      }
+    }
+
+    // 模型（含单价估算）
+    let models = Array.isArray(day.models) ? day.models : []
+    if (view.tool) models = models.filter((x) => (x.tools || []).includes(view.tool))
+    const modelCount = models.length
+    // 不再截断：模型多的时候列表内部可滚动（滚轮/触控板）
+    const box = $('models')
+    box.innerHTML = ''
+    if (!models.length) {
+      box.innerHTML = '<div class="empty-hint">' + (isToday ? '今天' : '这天') + '还没有模型调用</div>'
+      $('models-total').textContent = ''
+    } else {
+      const mMax = Math.max(1, ...models.map((x) => Number(x.total) || 0))
+      for (const x of models) {
+        const row = document.createElement('div')
+        row.className = 'model clickable'
+        row.dataset.sheet = 'model:' + String(x.provider || '') + '|' + String(x.model || '')
+        row.title = '点开看这个模型的历史与单价'
+        const color = toolColor((x.tools && x.tools[0]) || 'x')
+        const priceTag = x.priceEstimated ? '<span class="price" title="没匹配到公开单价，按通用价估算">估算</span>' : ''
+        row.innerHTML = '<span class="dot" style="background:' + color + '"></span>' +
+          '<span class="name" title="' + modelTitle(x) + '">' + (x.model || '未知') + '</span>' + priceTag +
+          '<span class="bar"><span style="width:' + Math.round(((Number(x.total) || 0) / mMax) * 100) + '%;background:' + color + '"></span></span>' +
+          '<span class="num">' + fmtPlain(x.total) + '</span>' +
+          '<span class="num">≈' + fmtMoney(x.costApiCny) + '</span>'
+        box.appendChild(row)
+      }
+      $('models-total').textContent = modelCount + ' 个模型'
+    }
+
+    // 这台电脑上的 AI：接入 / 装了但不记用量 / 认不出的新工具
+    const disc = snap.discovery || {}
+    const items = Array.isArray(disc.items) ? disc.items : []
+    const list = $('srclist')
+    list.innerHTML = ''
+    const connected = items.filter((x) => x.status === 'connected')
+    const idle = items.filter((x) => x.status !== 'connected' && x.status !== 'unknown')
+    const addRow = (item) => {
+      const tot = (snap.toolTotals || {})[item.id] || {}
+      const row = document.createElement('div')
+      const live = item.status === 'connected'
+      row.className = 'srcrow' + (live ? ' live' : '') + (view.tool === item.id ? ' sel' : '')
+      const dotClass = live ? 'on' : item.status === 'error' ? 'err' : 'off'
+      const idleNote = item.status === 'missing' ? '本机没找到数据目录' : ''
+      row.innerHTML = '<span class="dot ' + dotClass + '"></span>' +
+        '<span class="name">' + escapeHtml(item.label) + '</span>' +
+        '<span class="note">' + escapeHtml(live ? ((tot.calls || 0) + ' 次 · ' + fmtDuration(tot.activeSeconds)) : idleNote) + '</span>' +
+        '<span class="amt">' + (live ? fmtPlain(tot.total) + ' · ≈' + fmtMoney(tot.costApiCny) : '') + '</span>'
+      if (!live) {
+        row.classList.add('clickable')
+        row.title = (item.note || '这个工具本地没有 token 记录') + '\n点开看数据来源说明'
+        row.addEventListener('click', () => openSheet('sources'))
+      }
+      if (live) {
+        row.title = item.label + '：' + fmtPlain(tot.total) + ' tokens · ≈' + fmtMoney(tot.costApiCny) +
+          '（按 API 单价估算）' + (tot.recordedCny ? '；各家账本记录 ¥' + Number(tot.recordedCny).toFixed(2) : '') +
+          '\n点一下只看 ' + item.label
+        row.addEventListener('click', () => {
+          view.tool = view.tool === item.id ? null : item.id
+          if (lastSnap) render(lastSnap)
+        })
+      }
+      list.appendChild(row)
+    }
+    connected.forEach(addRow)
+    // 只有时长、没有 token 记录的 AI 软件（Trae / Qoder / WorkBuddy …）也列出来，别让人以为“没统计”
+    const L = snap.learning || {}
+    const appMap = new Map((L.apps || []).map((x) => [x.id, x]))
+    const runMap = new Map((L.runs || []).map((x) => [x.id, x]))
+    const chatMap = new Map((L.chats || []).map((x) => [x.id, x]))
+    const seenIds = new Set(connected.map((x) => x.id))
+    const timeOnly = []
+    for (const meta of (appMap.size || runMap.size || chatMap.size) ? [...appMap.keys(), ...runMap.keys(), ...chatMap.keys()] : []) {
+      if (seenIds.has(meta)) continue
+      seenIds.add(meta)
+      const base = appMap.get(meta) || runMap.get(meta) || chatMap.get(meta) || {}
+      const sec = (appMap.get(meta) ? appMap.get(meta).seconds : 0) + (runMap.get(meta) ? runMap.get(meta).seconds : 0) + (meta === 'workbuddy' && chatMap.get(meta) ? chatMap.get(meta).seconds : 0)
+      if (sec < 30) continue
+      timeOnly.push({ id: meta, label: base.label || meta, sec })
+    }
+    timeOnly.sort((a, b) => b.sec - a.sec).slice(0, 5).forEach((t) => {
+      const row = document.createElement('div')
+      row.className = 'srcrow' + (view.tool === t.id ? ' sel' : '')
+      row.title = t.label + '：只有使用时长（本地不记 token，用量在云端）'
+      row.innerHTML = '<span class="dot off"></span><span class="name">' + escapeHtml(t.label) + '</span>' +
+        '<span class="note">只有时长 · 不记 token</span>' +
+        '<span class="amt">' + fmtDuration(t.sec) + '</span>'
+      list.appendChild(row)
+    })
+    if (showIdle) idle.forEach(addRow)
+    const more = $('src-more')
+    if (idle.length) {
+      more.style.display = ''
+      more.innerHTML = '<span class="dot off"></span><span class="name">' + (showIdle ? '收起' : '另外 ' + idle.length + ' 个工具不记本地用量') + '</span>' +
+        '<span class="note">' + (showIdle ? '' : '装了但用量在云端 / 还没产生会话') + '</span><span class="amt">' + (showIdle ? '‹' : '›') + '</span>'
+      more.onclick = () => { showIdle = !showIdle; if (lastSnap) render(lastSnap) }
+    } else {
+      more.style.display = 'none'
+      more.onclick = null
+    }
+    $('srclist-note').textContent = connected.length + ' 个在统计 · 认出 ' + (connected.length + idle.length) + ' 个工具'
+    const unknown = Array.isArray(disc.unknown) ? disc.unknown : []
+    const uh = $('unknown-hint')
+    if (unknown.length) {
+      uh.style.display = 'block'
+      uh.textContent = '还有 ' + unknown.length + ' 个认不出的目录：' + unknown.map((u) => u.name).slice(0, 6).join('、')
+    } else {
+      uh.style.display = 'none'
+    }
+    $('dot-sum').className = 'dot ' + (connected.length ? 'good' : 'bad')
+    $('src-summary').textContent = connected.length + ' 个在统计'
+
+    document.body.classList.toggle('live', !!(snap.activity && snap.activity.fresh && isToday))
+    const prInfo = (snap.meta && snap.meta.pricing) || {}
+    const chg = Array.isArray(prInfo.changes) ? prInfo.changes : []
+    const chip = $('price-note')
+    const fmtUsd = (v) => {
+      const n = Number(v) || 0
+      return (n >= 1 ? n.toFixed(2) : n.toFixed(3)).replace(/0+$/, '').replace(/\.$/, '')
+    }
+    const describeChange = (c) => {
+      const a = c.before || {}
+      const b = c.after || {}
+      const parts = []
+      for (const [k, label] of [['input', '输入'], ['cacheRead', '缓存读'], ['output', '输出']]) {
+        if (a[k] == null) { if (b[k] != null) parts.push(label + ' $' + fmtUsd(b[k])); continue }
+        if (Math.abs((a[k] || 0) - (b[k] || 0)) > 1e-9) parts.push(label + ' $' + fmtUsd(a[k]) + '→$' + fmtUsd(b[k]))
+      }
+      return c.key.split('/').pop() + ' ' + c.from + ' 起 ' + (parts.length ? parts.join('，') : '无变化') + '/M'
+    }
+    chip.textContent = prInfo.checkedAt ? '价目 ' + fmtClock(prInfo.checkedAt).slice(0, 5) : '价目 离线'
+    chip.title = '官方价目：' + (prInfo.checkedAt ? fmtClock(prInfo.checkedAt) + ' 核对' : '还没有联网核对过') +
+      (chg.length ? '\n最近调价：' + chg.slice(-3).map(describeChange).join('；') : '') +
+      '\n峰谷：DeepSeek 官方高峰时段（UTC 周一至周五 01-04、06-10 点）单价翻倍，其余时间半价；历史按当天实际落在高峰的比例折算'
+    $('updated').textContent = fmtClock(snap.generatedAt).slice(0, 5) + ' 更新'
+    $('subtitle').textContent = (isToday ? '今天' : shortDate(day.date) + ' 周' + weekday(day.date)) +
+      ' · ' + (view.tool ? TOOL_SHORT[view.tool] || m.filtered : '全机 AI')
+
+    renderMonthPanel()
+    scheduleFit()
+  }
+
+  let stateApplied = false
+  async function load() {
+    try {
+      const snap = await window.compass.snapshot()
+      render(snap)
+      const st = await window.compass.state()
+      zoom = Number(st.zoom) || 1
+      window.__HUD_ZOOM = zoom
+      pinned = !!st.pinned
+      document.getElementById('btn-pin').classList.toggle('on', pinned)
+      // 只在首次加载时套用“收起/展开”，之后由按钮自己管，避免轮询把状态翻回去
+      if (!stateApplied) {
+        stateApplied = true
+        compact = !!st.compact
+        document.getElementById('btn-compact').textContent = compact ? '＋' : '－'
+        document.body.classList.toggle('is-compact', compact)
+        WIDE = !!st.wide
+        document.body.classList.toggle('is-wide', WIDE)
+        document.getElementById('btn-wide').classList.toggle('on', WIDE)
+      }
+      fitWindow()
+    } catch (err) {
+      $('subtitle').textContent = '读取失败：' + (err && err.message ? err.message : err)
+    }
+  }
+
+  window.compass.onSnapshot((snap) => render(snap))
+
+  function resetView() {
+    view.day = null
+    view.tool = null
+    if (lastSnap) render(lastSnap)
+  }
+
+  $('btn-back').addEventListener('click', resetView)
+  $('btn-clear').addEventListener('click', resetView)
+
+  $('btn-pin').addEventListener('click', async () => {
+    pinned = !pinned
+    document.getElementById('btn-pin').classList.toggle('on', pinned)
+    await window.compass.setPinned(pinned)
+  })
+
+  $('btn-compact').addEventListener('click', async () => {
+    compact = !compact
+    document.body.classList.toggle('is-compact', compact)
+    document.getElementById('btn-compact').textContent = compact ? '＋' : '－'
+    try {
+      const res = await window.compass.setCompact(compact)
+      if (res && typeof res.compact === 'boolean' && res.compact !== compact) {
+        compact = res.compact
+        document.body.classList.toggle('is-compact', compact)
+        document.getElementById('btn-compact').textContent = compact ? '＋' : '－'
+      }
+    } catch (err) { /* 忽略：界面已切，主进程状态以返回值为准 */ }
+    if (!compact) setTimeout(fitWindow, 120)
+  })
+
+  // 右下角手柄：拖宽度（320–560），双击复位
+  const grip = $('grip')
+  if (grip) {
+    let drag = null
+    grip.addEventListener('pointerdown', (e) => {
+      e.preventDefault()
+      grip.setPointerCapture(e.pointerId)
+      drag = { screenX: e.screenX, width: window.outerWidth }
+      document.body.classList.add('is-gripping')
+    })
+    grip.addEventListener('pointermove', (e) => {
+      if (!drag) return
+      const width = Math.round(Math.min(1080, Math.max(320, drag.width + (e.screenX - drag.screenX))))
+      if (width !== drag.lastWidth) { drag.lastWidth = width; window.compass.setWidth(width) }
+    })
+    const end = () => { drag = null; document.body.classList.remove('is-gripping') }
+    grip.addEventListener('pointerup', end)
+    grip.addEventListener('pointercancel', end)
+    grip.addEventListener('dblclick', async () => {
+      if (WIDE) { await setWide(false) }
+      window.compass.setWidth(WIDE ? 880 : 360)
+      setTimeout(fitWindow, 140)
+    })
+  }
+
+  // 窗口高度跟随内容：卡片尺寸一变就重新量一次
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => scheduleFit())
+    observer.observe(document.body)
+    const card = document.querySelector('.card')
+    if (card) observer.observe(card)
+  }
+  // ── 下方还有内容时给个提示 ──
+  ;(function () {
+    var mainEl = document.querySelector('main')
+    var hint = document.getElementById('more-hint')
+    if (!mainEl || !hint) return
+    function syncHint() {
+      var more = mainEl.scrollHeight - mainEl.scrollTop - mainEl.clientHeight
+      var show = more > 16
+      hint.classList.toggle('on', show)
+      hint.classList.toggle('pulse', show && mainEl.scrollTop === 0)
+      hint.textContent = '↓'
+      hint.title = mainEl.scrollTop === 0 ? '下面还有内容' : '还有更多'
+    }
+    hint.addEventListener('click', () => { mainEl.scrollBy({ top: Math.max(160, mainEl.clientHeight * 0.8), behavior: 'smooth' }) })
+    mainEl.addEventListener('scroll', syncHint, { passive: true })
+    window.addEventListener('resize', syncHint)
+    var ro = new ResizeObserver(syncHint); ro.observe(mainEl)
+    setTimeout(syncHint, 80); setTimeout(syncHint, 700)
+    syncHint()
+  })()
+
+  window.addEventListener('load', scheduleFit)
+
+  // ── 日历：从装机那天起，选任意一天看明细 ──
+  const CAL = { month: '' }
+  const pad2 = (n) => String(n).padStart(2, '0')
+  const monthOf = (key) => String(key || '').slice(0, 7)
+  function calBounds() {
+    const meta = (lastSnap && lastSnap.meta) || {}
+    const days = (lastSnap && lastSnap.days) || []
+    const first = meta.installDay || (days[0] && days[0].date) || monthOf(todayKeyOf(lastSnap || {})) + '-01'
+    return { first: monthOf(first), last: monthOf(todayKeyOf(lastSnap || {})) }
+  }
+  function dayInfo(dateKey) {
+    const days = (lastSnap && lastSnap.days) || []
+    const d = days.find((x) => x.date === dateKey)
+    const learn = (((lastSnap || {}).learning || {}).days || []).find((x) => x.date === dateKey)
+    const tokens = d ? tokTotalOf(d.tokens) : 0
+    const secs = (d && d.activeSeconds) || 0
+    const learnSecs = (learn && learn.seconds) || 0
+    return { tokens, secs, learnSecs }
+  }
+  function renderCal() {
+    const { first, last } = calBounds()
+    if (!CAL.month) CAL.month = last
+    if (CAL.month < first) CAL.month = first
+    if (CAL.month > last) CAL.month = last
+    const [y, m] = CAL.month.split('-').map(Number)
+    $('cal-title').textContent = y + ' 年 ' + m + ' 月'
+    const body = $('cal-grid')
+    body.innerHTML = ''
+    const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7
+    const dim = new Date(y, m, 0).getDate()
+    const todayKey = todayKeyOf(lastSnap || {})
+    for (let i = 0; i < firstDow; i += 1) {
+      const c = document.createElement('i')
+      c.className = 'out'
+      body.appendChild(c)
+    }
+    for (let d = 1; d <= dim; d += 1) {
+      const key = y + '-' + pad2(m) + '-' + pad2(d)
+      const info = dayInfo(key)
+      const cell = document.createElement('i')
+      const has = info.tokens > 0 || info.secs > 0 || info.learnSecs > 0
+      cell.className = (has ? 'has' : '') + (key === todayKey ? ' today' : '') + (view.day === key ? ' sel' : '')
+      cell.textContent = String(d)
+      if (has) {
+        cell.title = key + '\n' + fmtPlain(info.tokens) + ' tokens · ' + fmtDuration(info.secs) + (info.learnSecs ? '\nAI 学习 ' + fmtDuration(info.learnSecs) : '')
+        cell.addEventListener('click', () => {
+          view.day = key === todayKey ? null : key
+          closeCal()
+          if (lastSnap) { render(lastSnap); scheduleFit() }
+        })
+      }
+      body.appendChild(cell)
+    }
+    const totalDays = ((lastSnap && lastSnap.days) || []).length
+    $('cal-foot').textContent = '装机 ' + (((lastSnap || {}).meta || {}).installDay || '—') + ' 起 · 共 ' + totalDays + ' 天 · 点有颜色的日期看当天明细'
+  }
+  function openCal() {
+    if (!lastSnap) return
+    CAL.month = view.day ? monthOf(view.day) : ''
+    renderCal()
+    $('calwrap').style.display = 'flex'
+  }
+  function closeCal() { $('calwrap').style.display = 'none' }
+
+  $('btn-cal').addEventListener('click', openCal)
+  $('calmask').addEventListener('click', closeCal)
+  $('cal-prev').addEventListener('click', () => {
+    const [y, m] = CAL.month.split('-').map(Number)
+    const d = new Date(y, m - 2, 1)
+    CAL.month = d.getFullYear() + '-' + pad2(d.getMonth() + 1)
+    renderCal()
+  })
+  $('cal-next').addEventListener('click', () => {
+    const [y, m] = CAL.month.split('-').map(Number)
+    const d = new Date(y, m, 1)
+    CAL.month = d.getFullYear() + '-' + pad2(d.getMonth() + 1)
+    renderCal()
+  })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeCal(); closeSheet() } })
+
+  // ── 口径切换按钮 ──
+  const segEl = $('metric-seg')
+  function applyOpenMode() {
+    for (const b of segEl.querySelectorAll('button')) b.classList.toggle('on', (b.dataset.open === '1') === isOpenMode())
+    if (lastSnap) render(lastSnap)
+  }
+  segEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    openMode = btn.dataset.open === '1' ? 'opened' : 'usage'
+    try { localStorage.setItem(OPEN_KEY, openMode === 'opened' ? '1' : '0') } catch (err) { /* 忽略 */ }
+    applyOpenMode()
+  })
+
+  // ── 说明文字：默认收起来，点 ? 展开 ──
+  const NOTES_KEY = 'dsh-usage-hud:notes'
+  let notesOn = false
+  try { notesOn = localStorage.getItem(NOTES_KEY) === '1' } catch (err) { notesOn = false }
+  function applyNotes(show) {
+    document.body.classList.toggle('no-notes', !show)
+    $('opt-notes').checked = show
+  }
+  applyNotes(notesOn)
+  $('opt-notes').addEventListener('change', () => {
+    notesOn = $('opt-notes').checked
+    applyNotes(notesOn)
+    try { localStorage.setItem(NOTES_KEY, notesOn ? '1' : '0') } catch (err) { /* 忽略 */ }
+    scheduleFit()
+  })
+
+  $('btn-close').addEventListener('click', () => window.compass.quit())
+  $('btn-refresh').addEventListener('click', () => window.compass.refresh())
+
+
+  // ── 宽视图：右侧常驻整月 + 月汇总 + 导出 ──
+  let WIDE = false
+  const MP_WEEK = ['一', '二', '三', '四', '五', '六', '日']
+  const fmtCompact = (n) => {
+    const v = Number(n) || 0
+    if (v >= 10000) return (v / 1000).toFixed(1) + 'k'
+    return String(Math.round(v))
+  }
+  const fmtTokShort = (n) => {
+    const v = Number(n) || 0
+    if (v >= 1e9) return (v / 1e9).toFixed(2) + 'B'
+    if (v >= 1e6) return (v / 1e6).toFixed(1) + 'M'
+    if (v >= 1e3) return Math.round(v / 1e3) + 'k'
+    return v ? String(Math.round(v)) : ''
+  }
+  const monthKeyOf = (d) => String((d && d.date) || '').slice(0, 7)
+  function monthDays(monthKey) {
+    return ((lastSnap && lastSnap.days) || []).filter((d) => monthKeyOf(d) === monthKey)
+  }
+  function monthInfo(monthKey) {
+    const list = monthDays(monthKey)
+    const tools = new Map()
+    let tokens = 0
+    let cost = 0
+    let calls = 0
+    let secs = 0
+    let best = null
+    for (const d of list) {
+      const tk = tokTotalOf(d.tokens)
+      tokens += tk
+      cost += Number(d.costApiCny) || 0
+      calls += Number(d.calls) || 0
+      secs += Number(d.activeSeconds) || 0
+      if (!best || tk > best.tokens) best = { date: d.date, tokens: tk }
+      for (const t of d.byTool || []) {
+        const cur = tools.get(t.id) || { id: t.id, label: t.label || t.id, tokens: 0, cost: 0 }
+        cur.tokens += tokTotalOf(t.tokens)
+        cur.cost += Number(t.costApiCny) || 0
+        tools.set(t.id, cur)
+      }
+    }
+    let learn = 0
+    for (const d of (((lastSnap || {}).learning || {}).days || [])) {
+      if (String(d.date || '').slice(0, 7) === monthKey) learn += Number(d.seconds) || 0
+    }
+    return { list, tokens, cost, calls, secs, learn, best, tools: [...tools.values()].sort((a, b) => b.tokens - a.tokens) }
+  }
+  function shiftMonth(delta) {
+    const [y, m] = (CAL.month || calBounds().last).split('-').map(Number)
+    const d = new Date(y, m - 1 + delta, 1)
+    CAL.month = d.getFullYear() + '-' + pad2(d.getMonth() + 1)
+    renderMonthPanel()
+    if ($('calwrap').style.display === 'flex') renderCal()
+  }
+  function renderMonthPanel() {
+    const panel = $('monthpanel')
+    if (!panel || !lastSnap) return
+    const bounds = calBounds()
+    if (!CAL.month) CAL.month = bounds.last
+    if (CAL.month < bounds.first) CAL.month = bounds.first
+    if (CAL.month > bounds.last) CAL.month = bounds.last
+    const [y, mo] = CAL.month.split('-').map(Number)
+    const info = monthInfo(CAL.month)
+    const todayKey = todayKeyOf(lastSnap)
+    const dim = new Date(y, mo, 0).getDate()
+    const lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7
+    const cells = []
+    for (let i = 0; i < lead; i += 1) cells.push('<i class="out"></i>')
+    for (let d = 1; d <= dim; d += 1) {
+      const key = y + '-' + pad2(mo) + '-' + pad2(d)
+      const di = dayInfo(key)
+      const has = di.tokens > 0 || di.secs > 0 || di.learnSecs > 0
+      const cls = (has ? 'has ' : '') + (key === todayKey ? 'today ' : '') + (view.day === key ? 'sel' : '')
+      const tip = has ? key + ' · ' + fmtPlain(di.tokens) + ' tokens · ' + fmtDuration(di.secs) + (di.learnSecs ? ' · 学习 ' + fmtDuration(di.learnSecs) : '') : key
+      cells.push('<i class="' + cls.trim() + '" data-day="' + (has ? key : '') + '" title="' + tip + '">' + d + '<u>' + fmtTokShort(di.tokens) + '</u></i>')
+    }
+    const activeDays = info.list.filter((d) => tokTotalOf(d.tokens) > 0 || Number(d.activeSeconds) > 0).length
+    const topTools = info.tools.slice(0, 3).map((t) => '<div>' + escapeHtml(t.label) + ' · ' + fmtTokens(t.tokens) + ' · ' + fmtMoney(t.cost) + '</div>').join('')
+    panel.innerHTML =
+      '<div class="mp-head"><button class="mp-nav" id="mp-prev" title="上个月">‹</button><b>' + y + ' 年 ' + mo + ' 月</b><button class="mp-nav" id="mp-next" title="下个月">›</button></div>' +
+      '<div class="mp-week">' + MP_WEEK.map((w) => '<span>' + w + '</span>').join('') + '</div>' +
+      '<div class="mp-grid" id="mp-grid">' + cells.join('') + '</div>' +
+      '<div class="mp-sum">' +
+        '<div><i>本月 Token</i><b>' + fmtTokens(info.tokens) + '</b></div>' +
+        '<div><i>本月 ≈花费</i><b class="cost">' + fmtMoney(info.cost) + '</b></div>' +
+        '<div><i>本月时长</i><b>' + fmtDuration(info.secs) + '</b></div>' +
+        '<div><i>活跃 / 调用</i><b>' + activeDays + ' 天 · ' + fmtCompact(info.calls) + '</b></div>' +
+      '</div>' +
+      '<div class="mp-tools">' +
+        (topTools || '本月还没有用量') +
+        '<div>AI 学习 · ' + (info.learn ? fmtDuration(info.learn) : '0s') + (info.best ? ' · 最忙 ' + shortDate(info.best.date) + ' ' + fmtTokens(info.best.tokens) : '') + '</div>' +
+      '</div>' +
+      '<div class="mp-actions"><button id="mp-csv">导出本月 CSV</button><button id="mp-md">导出 Markdown</button></div>' +
+      '<div class="mp-actions"><button id="mp-all">导出全部历史 CSV</button></div>' +
+      '<div class="mp-tools" id="mp-note" style="opacity:.7"></div>'
+    $('mp-prev').onclick = () => shiftMonth(-1)
+    $('mp-next').onclick = () => shiftMonth(1)
+    $('mp-csv').onclick = () => doExport('用量罗盘-' + CAL.month + '.csv', csvOf(monthDays(CAL.month)))
+    $('mp-md').onclick = () => doExport('用量罗盘-' + CAL.month + '.md', mdOf(CAL.month, info))
+    $('mp-all').onclick = () => doExport('用量罗盘-全部历史-' + todayKey.replace(/-/g, '') + '.csv', csvOf(lastSnap.days || []))
+    for (const cell of panel.querySelectorAll('#mp-grid i[data-day]')) {
+      const key = cell.getAttribute('data-day')
+      if (!key) continue
+      cell.onclick = () => { view.day = key === todayKey ? null : key; render(lastSnap); scheduleFit() }
+    }
+  }
+  const csvCell = (v) => {
+    const t = String(v == null ? '' : v)
+    return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t
+  }
+  function csvOf(list) {
+    const head = ['date', 'tokens', 'cost_api_cny', 'calls', 'active_seconds', 'open_seconds', 'ai_learning_seconds', 'input', 'output', 'cache_read', 'cache_write', 'reasoning', 'tools']
+    const rows = [head.join(',')]
+    for (const d of list) {
+      const t = d.tokens || {}
+      const learn = (((lastSnap || {}).learning || {}).days || []).find((x) => x.date === d.date)
+      rows.push([
+        d.date, tokTotalOf(d.tokens), (Number(d.costApiCny) || 0).toFixed(4), d.calls || 0,
+        Math.round(Number(d.activeSeconds) || 0), Math.round(openSecs(learn)), Math.round(Number((learn && learn.seconds) || 0)),
+        t.input || 0, t.output || 0, t.cacheRead || 0, t.cacheWrite || 0, t.reasoning || 0,
+        (d.byTool || []).map((x) => x.label + ':' + tokTotalOf(x.tokens)).join(' | '),
+      ].map(csvCell).join(','))
+    }
+    return '\ufeff' + rows.join('\r\n') + '\r\n'
+  }
+  function mdOf(monthKey, info) {
+    const [y, mo] = monthKey.split('-').map(Number)
+    const lines = []
+    lines.push('# 用量罗盘 · ' + y + ' 年 ' + mo + ' 月')
+    lines.push('')
+    lines.push('- 生成时间：' + new Date().toLocaleString('zh-CN'))
+    lines.push('- 合计：**' + fmtPlain(info.tokens) + '** tokens · **' + fmtMoney(info.cost) + '**（按当天生效官方 API 单价估算）')
+    lines.push('- 使用时长：**' + fmtDuration(info.secs) + '** · 调用 **' + fmtCompact(info.calls) + '** 次 · 活跃 **' + info.list.filter((d) => tokTotalOf(d.tokens) > 0 || Number(d.activeSeconds) > 0).length + '** 天')
+    lines.push('- 打开时间：**' + fmtDuration(info.list.reduce((sum, d) => sum + openSecs((((lastSnap || {}).learning || {}).days || []).find((x) => x.date === d.date)), 0)) + '**（软件开着，含日志补录）')
+    lines.push('- AI 学习：**' + fmtDuration(info.learn) + '**')
+    if (info.tools.length) lines.push('- 工具：' + info.tools.slice(0, 6).map((t) => t.label + ' ' + fmtPlain(t.tokens) + '（' + fmtMoney(t.cost) + '）').join('；'))
+    lines.push('')
+    lines.push('| 日期 | Token | ≈花费 | 调用 | 时长 | 打开 | AI 学习 | 工具 |')
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- |')
+    for (const d of info.list.slice().reverse()) {
+      const learn = (((lastSnap || {}).learning || {}).days || []).find((x) => x.date === d.date)
+      lines.push('| ' + d.date + ' | ' + fmtPlain(tokTotalOf(d.tokens)) + ' | ' + fmtMoney(Number(d.costApiCny) || 0) + ' | ' + (d.calls || 0) + ' | ' + fmtDuration(Number(d.activeSeconds) || 0) + ' | ' + fmtDuration(openSecs(learn)) + ' | ' + fmtDuration(Number((learn && learn.seconds) || 0)) + ' | ' + (d.byTool || []).map((x) => x.label + ' ' + fmtPlain(tokTotalOf(x.tokens))).join('、') + ' |')
+    }
+    return lines.join('\n') + '\n'
+  }
+  async function doExport(name, content) {
+    const note = $('mp-note')
+    try {
+      const r = await window.compass.exportReport(name, content)
+      if (note) note.textContent = r && r.ok ? '已导出到桌面「用量罗盘导出」：' + String(r.file).split(/[\\\\/]/).pop() : '导出失败：' + String((r && r.error) || '未知错误')
+    } catch (err) {
+      if (note) note.textContent = '导出失败：' + (err && err.message ? err.message : err)
+    }
+  }
+  async function setWide(next) {
+    WIDE = !!next
+    document.body.classList.toggle('is-wide', WIDE)
+    $('btn-wide').classList.toggle('on', WIDE)
+    const r = await window.compass.setMode(WIDE ? 'wide' : 'narrow')
+    WIDE = !!(r && r.wide)
+    document.body.classList.toggle('is-wide', WIDE)
+    $('btn-wide').classList.toggle('on', WIDE)
+    renderMonthPanel()
+    setTimeout(fitWindow, 120)
+    setTimeout(fitWindow, 520)
+  }
+  $('btn-wide').addEventListener('click', () => setWide(!WIDE))
+
+  // ── 布局：每个块都能关，记在本地 ──
+  const LAYOUT_KEY = 'dsh-usage-hud:layout'
+  let LAYOUT = {}
+  try { LAYOUT = JSON.parse(localStorage.getItem(LAYOUT_KEY) || '{}') || {} } catch (err) { LAYOUT = {} }
+  function applyLayout() {
+    for (const box of document.querySelectorAll('#layers input[data-sec]')) {
+      const key = box.getAttribute('data-sec')
+      const on = LAYOUT[key] !== false
+      box.checked = on
+      const target = document.getElementById(key)
+      if (target) target.hidden = !on
+    }
+  }
+  function saveLayout() {
+    try { localStorage.setItem(LAYOUT_KEY, JSON.stringify(LAYOUT)) } catch (err) { /* 忽略 */ }
+    applyLayout()
+    scheduleFit()
+  }
+  applyLayout()
+  $('btn-layers').addEventListener('click', (e) => { e.stopPropagation(); $('layers').classList.toggle('on'); refreshMediaOptions() })
+  $('layers').addEventListener('click', (e) => e.stopPropagation())
+  document.addEventListener('click', () => $('layers').classList.remove('on'))
+  for (const box of document.querySelectorAll('#layers input[data-sec]')) {
+    box.addEventListener('change', () => { LAYOUT[box.getAttribute('data-sec')] = box.checked; saveLayout() })
+  }
+  $('lay-all').addEventListener('click', () => { LAYOUT = {}; saveLayout() })
+  $('lay-min').addEventListener('click', () => {
+    LAYOUT = { 'split-section': false, 'days-section': false, 'peak-section': false, 'rhythm-section': false, 'models-section': false }
+    saveLayout()
+  })
+
+  // ── 明细浮层：点数字看拆解 ──
+  function barRow(name, value, max, text, color) {
+    const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0
+    return '<div class="sh-row"><span class="nm">' + escapeHtml(name) + '</span>' +
+      '<span class="bar"><i style="width:' + pct + '%;background:' + (color || 'linear-gradient(90deg,var(--accent),var(--gold))') + '"></i></span>' +
+      '<span class="vv">' + escapeHtml(text) + '</span></div>'
+  }
+  function kpi(label, value, sub) {
+    return '<div class="sh-kpi"><i>' + escapeHtml(label) + '</i><b>' + value + '</b>' + (sub ? '<small>' + escapeHtml(sub) + '</small>' : '') + '</div>'
+  }
+  function sec(title, right, inner) {
+    return '<div class="sh-sec"><h4><span>' + escapeHtml(title) + '</span><span>' + escapeHtml(right || '') + '</span></h4>' + inner + '</div>'
+  }
+  function sheetTime(snap) {
+    const L = snap.learning || {}
+    const days = snap.days || []
+    const day = currentDay(snap)
+    const isToday = day.date === todayKeyOf(snap)
+    const lday = (L.days || []).find((d) => d.date === day.date)
+    const dayOpen = openSecs(lday)
+    const weekOpen = days.slice(-7).reduce((sum, d) => {
+      const hit = (L.days || []).find((x) => x.date === d.date)
+      return sum + openSecs(hit)
+    }, 0)
+    const allOpen = openSecsList(L.runs)
+    const m = metrics(day)
+    // 分工具（活跃区间）
+    const tools = Object.values(snap.toolTotals || {}).filter((t) => t.status === 'connected').sort((a, b) => (b.activeSeconds || 0) - (a.activeSeconds || 0))
+    const toolMax = tools[0] ? tools[0].activeSeconds || 1 : 1
+    const toolHtml = tools.slice(0, 8).map((t) => barRow(t.label, t.activeSeconds || 0, toolMax, fmtDuration(t.activeSeconds || 0))).join('') || '<div class="sh-note">没有数据</div>'
+    // 分软件（打开时间）
+    const runs = (L.runs || []).slice().sort((a, b) => b.seconds - a.seconds)
+    const runMax = runs[0] ? runs[0].seconds || 1 : 1
+    const runHtml = runs.slice(0, 8).map((a) => barRow(a.label, a.seconds, runMax, fmtDuration(a.seconds))).join('') || '<div class="sh-note">还没采到进程（挂件刚启动或 60 秒内没采样）</div>'
+    // 近 7 天
+    const weekRows = days.slice(-7).map((d) => {
+      const hit = (L.days || []).find((x) => x.date === d.date)
+      return '<div class="sh-row"><span class="nm">' + shortDate(d.date) + '</span>' +
+        '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">打开 ' + fmtDuration(openSecs(hit)) + '</span>' +
+        '<span class="vv" style="width:76px;text-align:right">使用 ' + fmtDuration(d.activeSeconds || 0) + '</span></div>'
+    }).join('')
+    return '<div class="sh-kpis">' + kpi('今日使用', fmtDuration(m.activeSeconds), '活跃区间') + kpi('今日打开', fmtDuration(dayOpen), '软件开着') + '</div>' +
+      '<div class="sh-kpis">' + kpi('本周使用', fmtDuration(days.slice(-7).reduce((sum, d) => sum + (d.activeSeconds || 0), 0)), '近 7 天') + kpi('本周打开', fmtDuration(weekOpen), '近 7 天') + kpi('累计打开', fmtDuration(allOpen), '从装机') + '</div>' +
+      sec('分工具 · 使用时间', '活跃区间合并', toolHtml) +
+      sec('分软件 · 打开时间', '进程开着才算', runHtml) +
+      sec('近 7 天对比', isToday ? '今天' : shortDate(day.date), weekRows) +
+      '<div class="sh-note">使用时间＝有实际动作（发消息、工具调用等），间隔 &gt;5 分钟断开；打开时间＝软件进程开着，锁屏或 5 分钟没动不算。两个口径独立，切换只改显示。</div>'
+  }
+  function sheetTokens(snap) {
+    const day = currentDay(snap)
+    const m = metrics(day)
+    const tot = snap.totals || {}
+    const week = snap.week || {}
+    const tools = Object.values(snap.toolTotals || {}).filter((t) => t.status === 'connected').sort((a, b) => (b.total || 0) - (a.total || 0))
+    const toolMax = tools[0] ? tools[0].total || 1 : 1
+    const toolHtml = tools.slice(0, 8).map((t) => barRow(t.label, t.total || 0, toolMax, fmtPlain(t.total || 0) + ' · ≈' + fmtMoney(t.costApiCny))).join('') || '<div class="sh-note">没有数据</div>'
+    const models = (day.models || []).slice().sort((a, b) => tokTotalOf(b.tokens) - tokTotalOf(a.tokens))
+    const mmax = models[0] ? tokTotalOf(models[0].tokens) || 1 : 1
+    const modelHtml = models.slice(0, 8).map((x) => barRow(x.model, tokTotalOf(x.tokens), mmax, fmtPlain(tokTotalOf(x.tokens)) + ' · ≈' + fmtMoney(x.costApiCny))).join('') || '<div class="sh-note">这天没有调用</div>'
+    const weekRows = (snap.days || []).slice(-7).map((d) => '<div class="sh-row"><span class="nm">' + shortDate(d.date) + '</span>' +
+      '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + fmtPlain(d.total || 0) + '</span>' +
+      '<span class="vv" style="width:72px;text-align:right">≈' + fmtMoney(d.costApiCny || 0) + '</span></div>').join('')
+    return '<div class="sh-kpis">' + kpi('今日 Token', fmtPlain(tokTotalOf(m.tokens)), '≈' + fmtMoney(m.costCny)) + kpi('本周 Token', fmtPlain(week.tokens || 0), '≈' + fmtMoney(week.costApiCny || 0)) + kpi('累计 Token', fmtPlain(tot.tokens || 0), '≈' + fmtMoney(tot.costApiCny || 0)) + '</div>' +
+      sec('分工具', '全部历史', toolHtml) +
+      sec('分模型 · ' + (day.date === todayKeyOf(snap) ? '今天' : shortDate(day.date)), '按当天生效价', modelHtml) +
+      sec('最近 7 天', 'token / 费用', weekRows) +
+      '<div class="sh-note">费用＝当天用量 × 当天生效的官方 API 单价（含峰谷）× 汇率，不是账单；订阅套餐也统一按 API 价折算。</div>'
+  }
+  function sheetLearn(snap) {
+    const L = snap.learning || {}
+    const items = (L.items || []).slice().sort((a, b) => b.seconds - a.seconds)
+    const imax = items[0] ? items[0].seconds || 1 : 1
+    const html = items.slice(0, 8).map((x) => barRow((x.label || '') + ' · ' + (x.source || ''), x.seconds, imax, fmtDuration(x.seconds))).join('') || '<div class="sh-note">还没识别到 AI 相关的内容</div>'
+    const apps = (L.runs || []).slice().sort((a, b) => b.seconds - a.seconds)
+    const amax = apps[0] ? apps[0].seconds || 1 : 1
+    const appHtml = apps.slice(0, 8).map((a) => barRow(a.label, a.seconds, amax, fmtDuration(a.seconds))).join('') || '<div class="sh-note">还没采到进程</div>'
+    return '<div class="sh-kpis">' + kpi('今日学习', fmtDuration(L.todaySeconds || 0), '前台窗口') + kpi('本周', fmtDuration(L.weekSeconds || 0), '近 7 天') + kpi('累计', fmtDuration(L.totalSeconds || 0), '含补录') + '</div>' +
+      sec('常看的 AI 内容', '按累计时长', html) +
+      sec('AI 软件打开时长', '进程开着', appHtml) +
+      '<div class="sh-note">只读前台窗口标题判断，不截图、不上传；B 站视频、公众号、ComfyUI、AIGC 工具都算。</div>'
+  }
+  function sheetModel(snap, key) {
+    const raw = String(key || '')
+    const bar = raw.indexOf('|')
+    const provider = bar >= 0 ? raw.slice(0, bar) : ''
+    const model = bar >= 0 ? raw.slice(bar + 1) : raw
+    const hitModel = (d) => (d.models || []).find((x) => String(x.model || '') === model && (!provider || String(x.provider || '') === provider))
+    let total = 0, cost = 0, calls = 0, priceName = '', firstAt = '', lastAt = ''
+    const tools = new Set()
+    for (const d of snap.days || []) {
+      const h = hitModel(d)
+      if (!h) continue
+      total += Number(h.total) || 0
+      cost += Number(h.costApiCny) || 0
+      calls += Number(h.calls) || 0
+      if (!priceName) priceName = h.priceName || ''
+      ;(h.tools || []).forEach((t) => tools.add(t))
+      if (!firstAt) firstAt = d.date
+      lastAt = d.date
+    }
+    const days = (snap.days || []).slice(-14)
+    const max = Math.max(1, ...days.map((d) => { const h = hitModel(d); return h ? Number(h.total) || 0 : 0 }))
+    const rows = days.map((d) => {
+      const h = hitModel(d)
+      const v = h ? Number(h.total) || 0 : 0
+      return barRow(shortDate(d.date), v, max, v ? fmtPlain(v) + ' · ≈' + fmtMoney(h.costApiCny) : '—')
+    }).join('')
+    const share = Number((snap.totals || {}).tokens) > 0 ? Math.round((total / Number(snap.totals.tokens)) * 100) : 0
+    const toolRows = tools.size
+      ? [...tools].map((t) => '<div class="sh-row"><span class="nm">' + escapeHtml(TOOL_SHORT[t] || t) + '</span><span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(t) + '</span></div>').join('')
+      : '<div class="sh-note">—</div>'
+    return '<div class="sh-kpis">' + kpi('累计 Token', fmtPlain(total), '占全机 ' + share + '%') + kpi('累计费用', '≈' + fmtMoney(cost), priceName || '按官方价') + kpi('调用', fmtPlain(calls), '次') + '</div>' +
+      sec('近 14 天', firstAt ? firstAt + ' → ' + lastAt : '—', rows) +
+      sec('用到它的工具', '共 ' + tools.size + ' 个', toolRows) +
+      '<div class="sh-note">费用＝每天用量 × 当天生效官方单价（含峰谷与汇率），调价只影响之后的用量。</div>'
+  }
+  function sheetPeak(snap, hour) {
+    const h = Math.max(0, Math.min(23, Number(hour) || 0))
+    const last14 = (snap.days || []).slice(-14)
+    let total = 0
+    const perTool = {}
+    const daily = []
+    for (const d of last14) {
+      const all = (d.hours && d.hours.all) || []
+      const v = Number(all[h]) || 0
+      total += v
+      daily.push({ date: d.date, v })
+      for (const [k, arr] of Object.entries(d.hours || {})) {
+        if (k === 'all' || !Array.isArray(arr)) continue
+        perTool[k] = (perTool[k] || 0) + (Number(arr[h]) || 0)
+      }
+    }
+    const daySum = last14.reduce((s, d) => s + (((d.hours || {}).all) || []).reduce((a, b) => a + (Number(b) || 0), 0), 0)
+    const max = Math.max(1, ...daily.map((x) => x.v))
+    const rows = daily.map((x) => barRow(shortDate(x.date), x.v, max, x.v ? fmtDuration(x.v) : '—')).join('')
+    const tools = Object.entries(perTool).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+    const tmax = tools.length ? tools[0][1] : 1
+    const toolRows = tools.slice(0, 8).map(([k, v]) => barRow(TOOL_SHORT[k] || k, v, tmax, fmtDuration(v))).join('')
+    const label = String(h).padStart(2, '0') + ':00–' + String(h).padStart(2, '0') + ':59'
+    return '<div class="sh-kpis">' + kpi('这个时段', fmtDuration(total), '近 14 天累计') + kpi('日均', fmtDuration(total / Math.max(1, last14.length)), '') + kpi('占全天', (daySum ? Math.round((total / daySum) * 100) : 0) + '%', label) + '</div>' +
+      sec('近 14 天 · ' + String(h).padStart(2, '0') + ' 点', '活跃时长', rows || '<div class="sh-note">—</div>') +
+      sec('按工具', label, toolRows || '<div class="sh-note">—</div>')
+  }
+  function sheetRhythm(snap, hour) {
+    const h = Math.max(0, Math.min(23, Number(hour) || 0))
+    const day = currentDay(snap)
+    const all = (day.hours && day.hours.all) || []
+    const v = Number(all[h]) || 0
+    const days = (snap.days || []).slice(-14)
+    const avg = days.reduce((s, d) => s + (Number((((d.hours || {}).all) || [])[h]) || 0), 0) / Math.max(1, days.length)
+    const rows = Object.entries(day.hours || {}).filter(([k]) => k !== 'all').map(([k, arr]) => [k, Number(arr[h]) || 0]).filter(([, x]) => x > 0).sort((a, b) => b[1] - a[1])
+    const rmax = rows.length ? rows[0][1] : 1
+    const rowHtml = rows.map(([k, x]) => barRow(TOOL_SHORT[k] || k, x, rmax, fmtDuration(x))).join('')
+    const sorted = all.map((x, i) => [i, Number(x) || 0]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    const topHtml = sorted.filter(([, x]) => x > 0).map(([i, x]) => '<div class="sh-row"><span class="nm">' + String(i).padStart(2, '0') + ':00</span><span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + fmtDuration(x) + '</span></div>').join('')
+    return '<div class="sh-kpis">' + kpi('这一小时', fmtDuration(v), shortDate(day.date)) + kpi('近 14 天平均', fmtDuration(avg), '同一小时') + kpi('比平均', (avg ? Math.round((v / avg) * 100) : 0) + '%', '') + '</div>' +
+      sec('这一小时按工具', String(h).padStart(2, '0') + ':00', rowHtml || '<div class="sh-note">这一小时没有记录</div>') +
+      sec('这天最忙的时段', 'Top 3', topHtml || '<div class="sh-note">—</div>')
+  }
+  function sheetPrice(snap) {
+    const pr = (snap.meta && snap.meta.pricing) || {}
+    const fx = Number(pr.fx) || 7.2
+    const list = Array.isArray(pr.list) ? pr.list : []
+    const usd = (v) => {
+      const n = Number(v) || 0
+      if (!n) return '—'
+      const t = n >= 1 ? n.toFixed(2) : n.toFixed(3)
+      return '$' + t.replace(/0+$/, '').replace(/\.$/, '')
+    }
+    const rows = list.map((m) => {
+      const peak = m.peak ? ' · 高峰 ' + usd(m.peak.input) + ' / ' + usd(m.peak.output) : ''
+      return '<div class="sh-row"><span class="nm">' + escapeHtml(m.label || m.key) + '</span>' +
+        '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(m.source || '') + (m.from ? ' · ' + escapeHtml(m.from) + ' 起' : '') + '</span>' +
+        '<span class="vv" style="width:126px;text-align:right">' + usd(m.base && m.base.input) + ' in / ' + usd(m.base && m.base.output) + ' out' + peak + '</span></div>'
+    }).join('') || '<div class="sh-note">还没核对到价目</div>'
+    const low = list.length ? list.reduce((m, x) => {
+      const v = Number(x.base && x.base.input) || 0
+      return (!m || v < m.v) ? { label: x.label, v } : m
+    }, null) : null
+    return '<div class="sh-kpis">' + kpi('已收录模型', String(list.length), '来自官方页/OpenRouter') + kpi('汇率', '¥' + fx.toFixed(3), '1 USD') + kpi('最便宜输入', low && low.label ? usd(low.v) : '—', skipHint(low)) + '</div>' +
+      sec('模型单价（$ / 百万 token）', '输入 / 输出', rows) +
+      sec('峰谷与调价规则', 'DeepSeek', '<div class="sh-note">高峰为 UTC 周一至周五 01:00–04:00、06:00–10:00（北京 09:00–12:00、14:00–18:00），高峰约为非高峰两倍；官方调价只影响调价生效之后的用量，历史按当时价格。</div>') +
+      '<div class="sh-note">点右上角「刷新」或在菜单里改皮肤都会重新读价目；离线时沿用上次抓到的价格。</div>'
+  }
+  function skipHint(low) { return low && low.label ? low.label : '' }
+  function sheetSources(snap) {
+    const d = snap.discovery || {}
+    const items = Array.isArray(d.items) ? d.items : []
+    const STATUS = { connected: '已接入', 'no-usage': '无本地用量', missing: '没找到目录', error: '出错', unknown: '未识别' }
+    const rows = items.map((it) => {
+      const st = STATUS[it.status] || it.status
+      return '<div class="sh-row"><span class="nm"><span class="dot ' + (it.status === 'connected' ? 'good' : it.status === 'error' ? 'bad' : 'idle') + '"></span>' + escapeHtml(it.label) + '</span>' +
+        '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(st) + (it.note ? ' · ' + escapeHtml(it.note) : '') + '</span></div>'
+    }).join('')
+    const unknown = (d.unknown || []).map((u) => '<div class="sh-row"><span class="nm">' + escapeHtml(u.name) + '</span><span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(u.path || '') + '</span></div>').join('')
+    return '<div class="sh-kpis">' + kpi('在统计', String(d.connected || 0), '个工具') + kpi('认出', String(d.count || 0), '个目录/进程') + kpi('未识别', String((d.unknown || []).length), '个') + '</div>' +
+      sec('工具清单', d.scannedAt ? '扫描于 ' + new Date(d.scannedAt).toLocaleTimeString('zh-CN', { hour12: false }) : '', rows || '<div class="sh-note">—</div>') +
+      (unknown ? sec('认不出的目录', '可以手动登记', unknown) : '') +
+      '<div class="sh-note">要加新软件：在数据文件夹的 watch.json 里写 {{"apps":[{{"id":"myapp","label":"名字","match":"进程名"}}]}}，重启挂件即可按「软件打开」计时；token 仍只有 DSH / OpenCode / Codex / WorkBuddy 这类本地有记录的工具能统计。</div>'
+  }
+  function openSheet(type) {
+    if (!lastSnap) return
+    const [kind, arg] = String(type).split(':')
+    const map = {
+      time: ['时长明细', '使用 vs 打开', () => sheetTime(lastSnap)],
+      tokens: ['Token 与费用明细', '点日期柱可看单日', () => sheetTokens(lastSnap)],
+      learn: ['AI 学习明细', '按标题识别', () => sheetLearn(lastSnap)],
+      model: ['模型明细', '这台机器上的历史', () => sheetModel(lastSnap, arg)],
+      peak: ['活跃时段', '近 14 天同一个小时', () => sheetPeak(lastSnap, arg)],
+      rhythm: ['这一小时', '所选日期的这一个小时', () => sheetRhythm(lastSnap, arg)],
+      price: ['价目簿', '官方单价与调价规则', () => sheetPrice(lastSnap)],
+      sources: ['数据来源', '这台机器上认出的 AI', () => sheetSources(lastSnap)],
+    }
+    const hit = map[kind]
+    if (!hit) return
+    $('sheet-title').textContent = hit[0]
+    $('sheet-sub').textContent = hit[1]
+    $('sheet-body').innerHTML = hit[2]()
+    $('sheetwrap').classList.add('on')
+    $('sheet-body').scrollTop = 0
+  }
+  function closeSheet() { $('sheetwrap').classList.remove('on') }
+  $('sheetmask').addEventListener('click', closeSheet)
+  $('sheet-close').addEventListener('click', closeSheet)
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-sheet]')
+    if (!t) return
+    if (e.target.closest('#srclist') || e.target.closest('.bars') || e.target.closest('.legend')) return
+    openSheet(t.dataset.sheet)
+  })
+
+  const priceNote = document.getElementById('price-note')
+  if (priceNote) {
+    priceNote.classList.add('clickable')
+    priceNote.title = '点开看价目簿：单价、峰谷、调价记录'
+    priceNote.addEventListener('click', () => openSheet('price'))
+  }
+
+  load()
+  setInterval(load, 15000)
+})()
+
+/* ── 交互层：音效 / 主题 / 微动效 ───────────────────────── */
+;(() => {
+  const THEME_KEY = 'dsh-usage-hud:theme'
+  const SOUND_KEY = 'dsh-usage-hud:sound'
+  const root = document.documentElement
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  /* 主题 */
+  let theme = root.dataset.theme || 'light'
+  function setTheme(next) {
+    theme = next === 'dark' ? 'dark' : 'light'
+    root.classList.add('theming')
+    root.dataset.theme = theme
+    try { localStorage.setItem(THEME_KEY, theme) } catch (err) { /* 忽略 */ }
+    setTimeout(() => root.classList.remove('theming'), 380)
+  }
+  const light = document.getElementById('thm-light')
+  const dark = document.getElementById('thm-dark')
+  function markTheme() {
+    if (light) light.classList.toggle('on', theme !== 'dark')
+    if (dark) dark.classList.toggle('on', theme === 'dark')
+  }
+  if (light) light.addEventListener('click', () => { setTheme('light'); markTheme() })
+  if (dark) dark.addEventListener('click', () => { setTheme('dark'); markTheme() })
+  markTheme()
+
+  /* 字体（与皮肤正交；预设 + 任意已装字体名） */
+  const FONT_KEY = 'dsh-usage-hud:font'
+  const FONT_NAME_KEY = 'dsh-usage-hud:fontname'
+  const FONTS = ['auto', 'serif', 'mono', 'kai', 'round', 'custom']
+  const fontRow = document.getElementById('font-row')
+  const fontInput = document.getElementById('font-custom')
+  const fontApply = document.getElementById('font-apply')
+  let fontCustom = ''
+  try { fontCustom = localStorage.getItem(FONT_NAME_KEY) || '' } catch (err) { fontCustom = '' }
+  if (fontInput) fontInput.value = fontCustom
+  function paintFontName() {
+    const safe = String(fontCustom || '').replace(/["\\]/g, '').trim()
+    if (!safe) return
+    root.style.setProperty('--custom-font', '"' + safe + '", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif')
+  }
+  let font = FONTS.indexOf(root.dataset.font) >= 0 ? root.dataset.font : 'auto'
+  if (font === 'custom' && !fontCustom) font = 'auto'
+  function setFont(next, quiet) {
+    font = FONTS.indexOf(next) >= 0 ? next : 'auto'
+    if (font === 'custom' && !fontCustom) font = 'auto'
+    root.classList.add('theming')
+    if (font === 'auto') delete root.dataset.font
+    else root.dataset.font = font
+    if (font === 'custom') paintFontName()
+    try { localStorage.setItem(FONT_KEY, font) } catch (err) { /* 忽略 */ }
+    if (fontRow) Array.prototype.forEach.call(fontRow.querySelectorAll('button'), (b) => {
+      b.classList.toggle('on', b.dataset.font === font)
+    })
+    setTimeout(() => root.classList.remove('theming'), 380)
+    if (!quiet) FX.pick()
+  }
+  if (fontRow) fontRow.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-font]')
+    if (b) setFont(b.dataset.font)
+  })
+  function applyFontName(quiet) {
+    if (!fontInput) return
+    fontCustom = String(fontInput.value || '').trim()
+    try { localStorage.setItem(FONT_NAME_KEY, fontCustom) } catch (err) { /* 忽略 */ }
+    if (!fontCustom) { setFont('auto', quiet); return }
+    paintFontName()
+    setFont('custom', quiet)
+    setTimeout(fitNow, 140)
+  }
+  if (fontApply) fontApply.addEventListener('click', () => applyFontName(false))
+  if (fontInput) fontInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); applyFontName(false) }
+  })
+  if (font === 'custom') paintFontName()
+
+  /* 主色（默认跟随皮肤；预设或自定义 hex） */
+  const TINT_KEY = 'dsh-usage-hud:tint'
+  const TINT_COLOR_KEY = 'dsh-usage-hud:tintcolor'
+  const TINTS = ['auto', 'clay', 'jade', 'violet', 'gold', 'azure', 'rose', 'custom']
+  const tintRow = document.getElementById('tint-row')
+  const tintInput = document.getElementById('tint-custom')
+  let tint = TINTS.indexOf(root.dataset.tint) >= 0 ? root.dataset.tint : 'auto'
+  let tintColor = '#c15f3c'
+  try { tintColor = localStorage.getItem(TINT_COLOR_KEY) || '#c15f3c' } catch (err) { /* 忽略 */ }
+  if (tintInput) tintInput.value = tintColor
+  function paintTint(next, custom, quiet) {
+    tint = TINTS.indexOf(next) >= 0 ? next : 'auto'
+    if (tint === 'auto') {
+      delete root.dataset.tint
+      root.style.removeProperty('--accent')
+    } else if (tint === 'custom') {
+      tintColor = custom || tintColor
+      root.dataset.tint = 'custom'
+      root.style.setProperty('--accent', tintColor)
+    } else {
+      root.dataset.tint = tint
+      root.style.removeProperty('--accent')
+    }
+    try { localStorage.setItem(TINT_KEY, tint) } catch (err) { /* 忽略 */ }
+    try { localStorage.setItem(TINT_COLOR_KEY, tintColor) } catch (err) { /* 忽略 */ }
+    if (tintRow) Array.prototype.forEach.call(tintRow.querySelectorAll('button'), (b) => {
+      b.classList.toggle('on', b.dataset.tint === tint)
+    })
+    if (!quiet) FX.pick()
+  }
+  if (tintRow) tintRow.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tint]')
+    if (b) paintTint(b.dataset.tint)
+  })
+  if (tintInput) {
+    tintInput.addEventListener('input', () => paintTint('custom', tintInput.value, true))
+    tintInput.addEventListener('change', () => { paintTint('custom', tintInput.value) })
+  }
+  paintTint(tint, tintColor, true)
+  if (fontRow) Array.prototype.forEach.call(fontRow.querySelectorAll('button'), (b) => b.classList.toggle('on', b.dataset.font === font))
+
+  /* 字号：用主进程的页面缩放，整套 UI 同比放大，窗口高度按倍率补偿 */
+  // 托盘 / 全局快捷键联动
+  if (window.compass && window.compass.onToggleCompact) {
+    window.compass.onToggleCompact(() => { const b = document.getElementById('btn-compact'); if (b) b.click() })
+  }
+  if (window.compass && window.compass.onPinChanged) {
+    window.compass.onPinChanged((pinned) => { const b = document.getElementById('btn-pin'); if (b) b.classList.toggle('on', !!pinned) })
+  }
+  // 双击标题栏空白处 = 展开/收起（拖动区也能用，不必对准「＋」）
+  const headEl = document.querySelector('.card > header')
+  if (headEl) {
+    headEl.addEventListener('dblclick', (e) => {
+      if (e.target.closest('button, input, select, textarea, label, .seg, .lrow, .icon-btn')) return
+      const b = document.getElementById('btn-compact')
+      if (b) b.click()
+    })
+  }
+
+  // 小条模式：长按「＋」展开并打开样式菜单
+  const compactBtn = document.getElementById('btn-compact')
+  if (compactBtn) {
+    let holdTimer = 0
+    const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = 0 } }
+    compactBtn.addEventListener('pointerdown', () => {
+      if (!document.body.classList.contains('is-compact')) return
+      holdTimer = setTimeout(() => {
+        holdTimer = 0
+        compactBtn.click()
+        setTimeout(() => { const lm = document.getElementById('btn-layers'); if (lm) lm.click() }, 300)
+      }, 450)
+    })
+    compactBtn.addEventListener('pointerup', cancelHold)
+    compactBtn.addEventListener('pointercancel', cancelHold)
+    compactBtn.addEventListener('pointerleave', cancelHold)
+  }
+
+  const zoomRow = document.getElementById('zoom-row')
+  function hudZoom() { return Number(window.__HUD_ZOOM) || 1 }
+  function markZoom() {
+    if (!zoomRow) return
+    const z = hudZoom()
+    Array.prototype.forEach.call(zoomRow.querySelectorAll('button'), (b) => {
+      const v = Number(b.dataset.zoom)
+      b.classList.toggle('on', Math.abs(v - z) < 0.015)
+    })
+  }
+  function fitNow() {
+    if (document.body.classList.contains('is-compact')) return
+    const card = document.querySelector('.card')
+    if (!card) return
+    const m = card.querySelector('main')
+    const chrome = m ? card.getBoundingClientRect().height - m.getBoundingClientRect().height : 0
+    const natural = m ? Math.ceil(m.scrollHeight + chrome) : Math.ceil(card.getBoundingClientRect().height)
+    window.compass.setHeight(Math.min(Math.ceil((natural + 20) * hudZoom()), 1040))
+  }
+  async function setZoom(z, quiet) {
+    z = Math.min(1.2, Math.max(0.85, Number(z) || 1))
+    try {
+      const res = await window.compass.setZoom(z)
+      if (res && Number.isFinite(res.zoom)) window.__HUD_ZOOM = res.zoom
+    } catch (err) { window.__HUD_ZOOM = z }
+    markZoom()
+    if (!quiet) FX.pick()
+    setTimeout(fitNow, 80)
+    setTimeout(fitNow, 460)
+  }
+  if (zoomRow) zoomRow.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-zoom]')
+    if (b) setZoom(Number(b.dataset.zoom))
+  })
+  markZoom()
+
+  /* 底色（仅纸感生效） */
+  const TONE_KEY = 'dsh-usage-hud:tone'
+  const TONES = ['auto', 'cool', 'sage', 'blush']
+  const toneRow = document.getElementById('tone-row')
+  let tone = TONES.indexOf(root.dataset.tone) >= 0 ? root.dataset.tone : 'auto'
+  function paintTone(next, quiet) {
+    tone = TONES.indexOf(next) >= 0 ? next : 'auto'
+    if (tone === 'auto') delete root.dataset.tone
+    else root.dataset.tone = tone
+    root.style.removeProperty('--paper')
+    root.style.removeProperty('--card')
+    root.style.removeProperty('--card-2')
+    root.style.removeProperty('--card-3')
+    delete root.dataset.paper
+    try { localStorage.removeItem('dsh-usage-hud:papercolor') } catch (err) { /* 忽略 */ }
+    try { localStorage.setItem(TONE_KEY, tone) } catch (err) { /* 忽略 */ }
+    if (toneRow) Array.prototype.forEach.call(toneRow.querySelectorAll('button'), (b) => {
+      b.classList.toggle('on', b.dataset.tone === tone)
+    })
+    if (!quiet) FX.pick()
+  }
+  if (toneRow) toneRow.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-tone]')
+    if (b) paintTone(b.dataset.tone)
+  })
+  paintTone(tone, true)
+
+  /* 纸面自定义（仅纸感生效；和底色预设互斥） */
+  const PAPER_KEY = 'dsh-usage-hud:papercolor'
+  const paperInput = document.getElementById('paper-custom')
+  let paperColor = ''
+  try { paperColor = localStorage.getItem(PAPER_KEY) || '' } catch (err) { paperColor = '' }
+  function clearPaperCustom(alsoStore) {
+    root.style.removeProperty('--paper')
+    root.style.removeProperty('--card')
+    root.style.removeProperty('--card-2')
+    root.style.removeProperty('--card-3')
+    delete root.dataset.paper
+    if (alsoStore) {
+      paperColor = ''
+      try { localStorage.removeItem(PAPER_KEY) } catch (err) { /* 忽略 */ }
+    }
+  }
+  function paintPaper(c, quiet) {
+    paperColor = String(c || '')
+    try { localStorage.setItem(PAPER_KEY, paperColor) } catch (err) { /* 忽略 */ }
+    if (!paperColor) { clearPaperCustom(); if (!quiet) FX.pick(); return }
+    root.dataset.paper = 'custom'
+    root.style.setProperty('--paper', paperColor)
+    root.style.setProperty('--card', 'color-mix(in oklab, ' + paperColor + ' 95%, #ffffff)')
+    root.style.setProperty('--card-2', 'color-mix(in oklab, ' + paperColor + ' 88%, #ffffff)')
+    root.style.setProperty('--card-3', 'color-mix(in oklab, ' + paperColor + ' 82%, #ffffff)')
+    if (!quiet) FX.pick()
+  }
+  if (paperInput) {
+    if (paperColor) paperInput.value = paperColor
+    paperInput.addEventListener('input', () => paintPaper(paperInput.value, true))
+    paperInput.addEventListener('change', () => paintPaper(paperInput.value, false))
+  }
+  if (paperColor) paintPaper(paperColor, true)
+
+  /* ═══ 风格皮肤：纸感 / 科幻 / 仙侠 / 西幻 ═══ */
+  const SKIN_KEY = 'dsh-usage-hud:skin'
+  const SKINS = ['paper', 'scifi', 'xianxia', 'fantasy']
+  const skinRow = document.getElementById('skin-row')
+  const themeLabel = document.getElementById('theme-label')
+  const themeRow = document.getElementById('theme-row')
+  let skin = SKINS.indexOf(root.dataset.skin) >= 0 ? root.dataset.skin : 'paper'
+
+  /* 粒子/星尘画布 */
+  const fx = document.getElementById('fx')
+  const fctx = fx ? fx.getContext('2d') : null
+  const DPR = Math.min(2, window.devicePixelRatio || 1)
+  let motes = []
+  let raf = 0
+  let running = false
+  let lastPaint = 0
+  let streak = null
+  let nextStreak = 2600
+  let looking = false /* 悬停或聚焦时才跑动画，其余时间静态，省 GPU/CPU */
+  function wantAnim() { return skin !== 'paper' && !reduce && looking && !document.hidden }
+
+  function fxSize() {
+    if (!fx || !fctx) return
+    const w = Math.max(1, fx.clientWidth || innerWidth)
+    const h = Math.max(1, fx.clientHeight || innerHeight)
+    const ratio = Math.min(1.25, DPR)
+    const pxW = Math.round(w * ratio)
+    const pxH = Math.round(h * ratio)
+    if (fx.width !== pxW || fx.height !== pxH) {
+      fx.width = pxW
+      fx.height = pxH
+    }
+    fctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    fx._w = w
+    fx._h = h
+  }
+  function seed() {
+    motes = []
+    if (!fctx || skin === 'paper') return
+    const W = fx._w || innerWidth
+    const H = fx._h || innerHeight
+    const count = skin === 'scifi' ? 24 : skin === 'fantasy' ? 30 : 22
+    for (let i = 0; i < count; i += 1) {
+      const star = skin === 'fantasy'
+      motes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: star ? 0.6 + Math.random() * 1.1 : 0.8 + Math.random() * 1.6,
+        a: star ? 0.25 + Math.random() * 0.55 : 0.18 + Math.random() * 0.4,
+        ph: Math.random() * Math.PI * 2,
+        sp: star ? 0 : 2 + Math.random() * 6,
+        sway: 0.4 + Math.random() * 1.4,
+      })
+    }
+  }
+  function moteColor(m, i) {
+    if (skin === 'scifi') return i % 3 === 0 ? '143,123,255' : '79,216,255'
+    if (skin === 'xianxia') return i % 4 === 0 ? '120,160,130' : '196,160,86'
+    return '240,232,214'
+  }
+  function paint(now, still) {
+    if (!fctx) return
+    // 限到约 30fps：环境粒子不需要 60 帧，省 GPU
+    if (!still && now - lastPaint < 50) { raf = requestAnimationFrame(paint); return }
+    const W = fx._w || innerWidth
+    const H = fx._h || innerHeight
+    fctx.clearRect(0, 0, W, H)
+    const dt = still ? 0 : Math.min(0.05, (lastPaint ? (now - lastPaint) / 1000 : 0))
+    lastPaint = now
+    const time = now / 1000
+    for (let i = 0; i < motes.length; i += 1) {
+      const m = motes[i]
+      if (!still) {
+        if (skin === 'fantasy') {
+          /* 星星只闪不跑 */
+        } else {
+          m.y -= m.sp * dt
+          m.x += Math.sin(time * 0.6 + m.ph) * m.sway * dt * 6
+          if (m.y < -4) { m.y = H + 4; m.x = Math.random() * W }
+          if (m.x < -4) m.x = W + 4
+          if (m.x > W + 4) m.x = -4
+        }
+      }
+      const tw = 0.62 + 0.38 * Math.sin(time * 1.3 + m.ph)
+      const alpha = Math.max(0, m.a * tw)
+      fctx.beginPath()
+      fctx.fillStyle = 'rgba(' + moteColor(m, i) + ',' + alpha.toFixed(3) + ')'
+      fctx.arc(m.x, m.y, m.r, 0, Math.PI * 2)
+      fctx.fill()
+      if (skin === 'fantasy' && m.r > 1.2) {
+        fctx.beginPath()
+        fctx.strokeStyle = 'rgba(' + moteColor(m, i) + ',' + (alpha * 0.5).toFixed(3) + ')'
+        fctx.lineWidth = 0.6
+        fctx.moveTo(m.x - 3.4, m.y); fctx.lineTo(m.x + 3.4, m.y)
+        fctx.moveTo(m.x, m.y - 3.4); fctx.lineTo(m.x, m.y + 3.4)
+        fctx.stroke()
+      }
+    }
+    /* 科幻：偶尔划过一道光 */
+    if (skin === 'scifi' && !still) {
+      if (!streak && now > nextStreak) {
+        streak = { x: Math.random() * W * 0.5, y: Math.random() * H * 0.35, v: 620 + Math.random() * 300, life: 1 }
+        nextStreak = now + 5200 + Math.random() * 5200
+      }
+      if (streak) {
+        streak.life -= dt * 1.7
+        const len = 52
+        const g = fctx.createLinearGradient(streak.x, streak.y, streak.x + len, streak.y + len * 0.42)
+        g.addColorStop(0, 'rgba(79,216,255,0)')
+        g.addColorStop(0.6, 'rgba(140,236,255,' + (0.5 * streak.life).toFixed(3) + ')')
+        g.addColorStop(1, 'rgba(255,255,255,' + (0.65 * streak.life).toFixed(3) + ')')
+        fctx.strokeStyle = g
+        fctx.lineWidth = 1.1
+        fctx.beginPath()
+        fctx.moveTo(streak.x, streak.y)
+        fctx.lineTo(streak.x + len, streak.y + len * 0.42)
+        fctx.stroke()
+        streak.x += streak.v * dt
+        streak.y += streak.v * 0.42 * dt
+        if (streak.life <= 0 || streak.x > W + 60) streak = null
+      }
+    }
+    if (running) raf = requestAnimationFrame(paint)
+  }
+  function restartFx() {
+    if (!fctx) return
+    cancelAnimationFrame(raf)
+    running = false
+    lastPaint = 0
+    streak = null
+    fxSize()
+    seed()
+    // 粒子只画一帧静态星空；动感交给 CSS 预渲染图层（transform / opacity）
+    if (skin === 'paper') { fctx.clearRect(0, 0, fx._w || innerWidth, fx._h || innerHeight); return }
+    paint(0, true)
+  }
+  let resizeTimer = 0
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer)
+    resizeTimer = setTimeout(restartFx, 160)
+  })
+  if (window.ResizeObserver) {
+    const cardBox = document.querySelector('.card')
+    if (cardBox) {
+      let boxTimer = 0
+      new ResizeObserver(() => {
+        clearTimeout(boxTimer)
+        boxTimer = setTimeout(restartFx, 260)
+      }).observe(cardBox)
+    }
+  }
+  function syncFx() {
+    if (!fctx) return
+    cancelAnimationFrame(raf)
+    running = false
+    if (skin !== 'paper') { lastPaint = 0; paint(0, true) }
+  }
+  document.addEventListener('visibilitychange', syncFx)
+  window.addEventListener('focus', function () { looking = true; syncFx() })
+  window.addEventListener('blur', function () { looking = false; syncFx() })
+  const hudCard = document.querySelector('.card')
+  if (hudCard) {
+    hudCard.addEventListener('pointerenter', function () { looking = true; syncFx() })
+    hudCard.addEventListener('pointerleave', function () { looking = false; syncFx() })
+  }
+
+  /* 背景音乐：本地合成的 48 秒循环，默认开；首次点击手势后才能播放 */
+  const MUSIC_KEY = 'dsh-usage-hud:music'
+  const bgm = document.getElementById('bgm')
+  const musicBox = document.getElementById('opt-music')
+  let musicOn = true
+  let bgmTimer = null
+  let bgmWanted = ''
+  let bgmSeq = 0
+  let musicBlob = ''
+  let musicBlobFor = ''
+  let videoBlob = ''
+  let videoBlobFor = ''
+  const TRACK_KEY = 'dsh-usage-hud:track'
+  const CLIP_KEY = 'dsh-usage-hud:clip'
+  const trackSel = document.getElementById('track-sel')
+  const clipSel = document.getElementById('clip-sel')
+  let trackName = 'auto'
+  let clipName = 'auto'
+  try { trackName = localStorage.getItem(TRACK_KEY) || 'auto' } catch (err) { trackName = 'auto' }
+  try { clipName = localStorage.getItem(CLIP_KEY) || 'auto' } catch (err) { clipName = 'auto' }
+  try { musicOn = localStorage.getItem(MUSIC_KEY) !== '0' } catch (err) { musicOn = true }
+  if (musicBox) musicBox.checked = musicOn
+  function fadeBgm(to, ms, then) {
+    if (!bgm) return
+    const from = bgm.volume
+    const t0 = Date.now()
+    const dur = ms || 1200
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null }
+    bgmTimer = setInterval(function () {
+      const k = Math.min(1, (Date.now() - t0) / dur)
+      bgm.volume = Math.max(0, Math.min(1, from + (to - from) * k))
+      if (k >= 1) { clearInterval(bgmTimer); bgmTimer = null; if (then) then() }
+    }, 60)
+  }
+  async function mediaUrl(kind, name, type) {
+    if (!name || !window.compass || !window.compass.mediaBuffer) return ''
+    try {
+      const r = await window.compass.mediaBuffer(kind, name)
+      if (!r || !r.ok || !r.data) return ''
+      return URL.createObjectURL(new Blob([r.data], { type: type }))
+    } catch (err) { return '' }
+  }
+  function musicSrc() {
+    if (trackName !== 'auto') return musicBlob
+    if (skin === 'paper') return ''
+    return new URL('../assets/bgm-' + skin + '.m4a', location.href).href
+  }
+  async function syncMusic() {
+    if (!bgm) return
+    if (!musicOn) { stopBgm(); return }
+    const seq = ++bgmSeq
+    if (trackName !== 'auto') {
+      if (musicBlobFor !== trackName) {
+        if (musicBlob) { URL.revokeObjectURL(musicBlob); musicBlob = '' }
+        musicBlobFor = trackName
+        const want = trackName
+        const url = await mediaUrl('music', want, 'audio/mpeg')
+        if (seq !== bgmSeq || trackName !== want) { if (url) URL.revokeObjectURL(url); return }
+        musicBlob = url
+      }
+    } else if (musicBlob) {
+      URL.revokeObjectURL(musicBlob); musicBlob = ''; musicBlobFor = ''
+    }
+    if (seq !== bgmSeq) return
+    const src = musicSrc()
+    if (!src) { stopBgm(); return }
+    bgmWanted = src
+    if (bgm.getAttribute('src') !== src) { bgm.src = src; bgm.volume = 0 }
+    const p = bgm.play()
+    if (p && p.then) p.then(function () {
+      if (seq !== bgmSeq || bgmWanted !== src || !musicOn) return
+      fadeBgm(0.32, 1400)
+    }).catch(function () { bgm.volume = 0 })
+  }
+  function stopBgm() {
+    if (!bgm) return
+    bgmWanted = ''
+    bgmSeq++
+    fadeBgm(0, 700, function () { if (!bgmWanted) { try { bgm.pause() } catch (err) { /* 忽略 */ } } })
+  }
+  const AMBIENT_KEY = 'dsh-usage-hud:ambient'
+  const ambientBox = document.getElementById('opt-ambient')
+  let ambientOn = true
+  try { ambientOn = localStorage.getItem(AMBIENT_KEY) !== '0' } catch (err) { ambientOn = true }
+  if (ambientBox) ambientBox.checked = ambientOn
+  function applyAmbient() {
+    document.body.classList.toggle('no-ambient', !ambientOn)
+    const vid = document.getElementById('ambient-video')
+    if (!vid) return
+    if (!ambientOn) { try { vid.pause() } catch (err) { /* 忽略 */ } }
+    else if (clipName !== 'auto' || skin !== 'paper') { const p = vid.play(); if (p && p.catch) p.catch(function () {}) }
+  }
+  if (ambientBox) ambientBox.addEventListener('change', function () {
+    ambientOn = !!ambientBox.checked
+    try { localStorage.setItem(AMBIENT_KEY, ambientOn ? '1' : '0') } catch (err) { /* 忽略 */ }
+    applyAmbient()
+  })
+
+
+  async function syncClip() {
+    const vid = document.getElementById('ambient-video')
+    const still = document.getElementById('ambient-still')
+    if (!vid || !still) return
+    if (clipName !== 'auto') {
+      if (videoBlobFor !== clipName) {
+        if (videoBlob) { URL.revokeObjectURL(videoBlob); videoBlob = '' }
+        videoBlobFor = clipName
+        const want = clipName
+        const url = await mediaUrl('video', want, 'video/mp4')
+        if (clipName !== want) { if (url) URL.revokeObjectURL(url); return }
+        videoBlob = url
+      }
+      if (videoBlob && vid.getAttribute('src') !== videoBlob) {
+        vid.src = videoBlob; vid.muted = true
+        if (ambientOn) { const p = vid.play(); if (p && p.catch) p.catch(function () {}) }
+      }
+      still.src = new URL('../assets/ambient-' + (skin === 'paper' ? 'scifi' : skin) + '-still.webp', location.href).href
+      return
+    }
+    if (videoBlob) { URL.revokeObjectURL(videoBlob); videoBlob = ''; videoBlobFor = '' }
+    if (skin === 'paper') {
+      try { vid.pause(); vid.removeAttribute('src'); vid.load() } catch (err) { /* 忽略 */ }
+      still.removeAttribute('src')
+    } else {
+      still.src = new URL('../assets/ambient-' + skin + '-still.webp', location.href).href
+      const src = new URL('../assets/ambient-' + skin + '.mp4', location.href).href
+      if (vid.getAttribute('src') !== src) {
+        vid.src = src; vid.muted = true
+        if (ambientOn) { const p = vid.play(); if (p && p.catch) p.catch(function () {}) }
+      } else if (ambientOn && vid.paused) { const p = vid.play(); if (p && p.catch) p.catch(function () {}) }
+    }
+  }
+  function fillMedia(sel, list, current) {
+    if (!sel) return
+    sel.innerHTML = ''
+    const auto = document.createElement('option')
+    auto.value = 'auto'; auto.textContent = '跟随皮肤（内置）'
+    sel.appendChild(auto)
+    for (const it of list || []) {
+      const o = document.createElement('option')
+      o.value = it.name; o.textContent = it.name
+      sel.appendChild(o)
+    }
+    sel.value = (list || []).some(function (x) { return x.name === current }) ? current : 'auto'
+  }
+  async function refreshMediaOptions() {
+    if (!window.compass || !window.compass.mediaList) return
+    try {
+      const m = await window.compass.mediaList('music')
+      const v = await window.compass.mediaList('video')
+      fillMedia(trackSel, m, trackName)
+      fillMedia(clipSel, v, clipName)
+    } catch (err) { /* 忽略 */ }
+  }
+  async function pickMedia(kind) {
+    if (!window.compass || !window.compass.mediaPick) return
+    const r = await window.compass.mediaPick(kind)
+    if (!r || !r.ok) return
+    await refreshMediaOptions()
+    const first = (r.added && r.added[0]) || ''
+    if (!first) return
+    if (kind === 'music') {
+      trackName = first; if (trackSel) trackSel.value = first
+      try { localStorage.setItem(TRACK_KEY, first) } catch (err) { /* 忽略 */ }
+      await syncMusic()
+    } else {
+      clipName = first; if (clipSel) clipSel.value = first
+      try { localStorage.setItem(CLIP_KEY, first) } catch (err) { /* 忽略 */ }
+      await syncClip()
+    }
+  }
+  async function openMedia(kind) {
+    if (window.compass && window.compass.mediaOpen) await window.compass.mediaOpen(kind)
+  }
+  if (trackSel) trackSel.addEventListener('change', function () {
+    trackName = trackSel.value || 'auto'
+    try { localStorage.setItem(TRACK_KEY, trackName) } catch (err) { /* 忽略 */ }
+    syncMusic()
+  })
+  if (clipSel) clipSel.addEventListener('change', function () {
+    clipName = clipSel.value || 'auto'
+    try { localStorage.setItem(CLIP_KEY, clipName) } catch (err) { /* 忽略 */ }
+    syncClip()
+  })
+  const trackAdd = document.getElementById('track-add')
+  const trackOpen = document.getElementById('track-open')
+  const clipAdd = document.getElementById('clip-add')
+  const clipOpen = document.getElementById('clip-open')
+  if (trackAdd) trackAdd.addEventListener('click', function () { pickMedia('music') })
+  if (trackOpen) trackOpen.addEventListener('click', function () { openMedia('music') })
+  if (clipAdd) clipAdd.addEventListener('click', function () { pickMedia('video') })
+  if (clipOpen) clipOpen.addEventListener('click', function () { openMedia('video') })
+
+  if (musicBox) musicBox.addEventListener('change', function () {
+    musicOn = !!musicBox.checked
+    try { localStorage.setItem(MUSIC_KEY, musicOn ? '1' : '0') } catch (err) { /* 忽略 */ }
+    syncMusic()
+  })
+  applyAmbient()
+  let musicArmed = false
+  document.addEventListener('pointerdown', function armMusic() {
+    if (musicArmed) return
+    musicArmed = true
+    syncMusic()
+    document.removeEventListener('pointerdown', armMusic, true)
+  }, true)
+
+  function setSkin(next, quiet) {
+    skin = SKINS.indexOf(next) >= 0 ? next : 'paper'
+    syncClip()
+    syncMusic()
+
+    root.classList.add('skinning')
+    root.dataset.skin = skin
+    try { localStorage.setItem(SKIN_KEY, skin) } catch (err) { /* 忽略 */ }
+    if (skinRow) Array.prototype.forEach.call(skinRow.querySelectorAll('button'), (b) => {
+      b.classList.toggle('on', b.dataset.skin === skin)
+    })
+    const isPaper = skin === 'paper'
+    if (themeLabel) themeLabel.style.display = isPaper ? '' : 'none'
+    if (themeRow) themeRow.style.display = isPaper ? '' : 'none'
+    setTimeout(() => root.classList.remove('skinning'), 460)
+    restartFx()
+    if (!quiet) FX.open()
+  }
+  if (skinRow) skinRow.addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-skin]')
+    if (b) setSkin(b.dataset.skin)
+  })
+
+  /* 暖光跟随指针（很轻，不影响阅读） */
+  const cardEl = document.querySelector('.card')
+  if (cardEl) {
+    cardEl.addEventListener('pointermove', (e) => {
+      const r = cardEl.getBoundingClientRect()
+      const nx = (e.clientX - r.left) / r.width
+      const ny = (e.clientY - r.top) / r.height
+      cardEl.style.setProperty('--mx', (nx * 100).toFixed(1) + '%')
+      cardEl.style.setProperty('--my', (ny * 100).toFixed(1) + '%')
+      cardEl.style.setProperty('--px', ((nx - 0.5) * 2).toFixed(3))
+      cardEl.style.setProperty('--py', ((ny - 0.5) * 2).toFixed(3))
+    })
+    cardEl.addEventListener('pointerleave', () => {
+      cardEl.style.setProperty('--mx', '78%')
+      cardEl.style.setProperty('--my', '0%')
+    })
+  }
+
+  /* 音效：WebAudio 合成，无音频文件 */
+  let ac = null
+  let soundOn = true
+  try { soundOn = localStorage.getItem(SOUND_KEY) !== '0' } catch (err) { soundOn = true }
+  const soundBox = document.getElementById('opt-sound')
+  if (soundBox) soundBox.checked = soundOn
+  function audio() {
+    if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (C) ac = new C() }
+    if (ac && ac.state === 'suspended') ac.resume()
+    return ac
+  }
+  /* 空灵水滴：正弦上滑 + 一点点高频“溅” + 短混响，全部实时合成 */
+  let space = null
+  function airSpace(a) {
+    if (space) return space
+    const len = Math.floor(a.sampleRate * 1.0)
+    const buf = a.createBuffer(2, len, a.sampleRate)
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch)
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4)
+    }
+    const conv = a.createConvolver(); conv.buffer = buf
+    const lp = a.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 4600
+    const wet = a.createGain(); wet.gain.value = 0.3
+    conv.connect(lp).connect(wet).connect(a.destination)
+    space = conv
+    return conv
+  }
+  function drop(base, opts) {
+    const a = audio(); if (!a) return
+    const o = opts || {}
+    const t0 = a.currentTime + (o.when || 0)
+    const dur = o.dur || 0.26
+    const peak = o.gain || 0.028
+    const down = o.dir === 'down'
+    const f0 = base * (down ? 1.5 : 0.6)
+    const f1 = base * (down ? 0.62 : 1.5)
+    const osc = a.createOscillator(); osc.type = 'sine'
+    osc.frequency.setValueAtTime(f0, t0)
+    osc.frequency.exponentialRampToValueAtTime(f1, t0 + Math.min(0.07, dur * 0.42))
+    const g = a.createGain()
+    g.gain.setValueAtTime(0.0001, t0)
+    g.gain.exponentialRampToValueAtTime(peak, t0 + 0.004)
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+    const shim = a.createOscillator(); shim.type = 'sine'
+    shim.frequency.setValueAtTime(f1 * 2.01, t0)
+    const sg = a.createGain()
+    sg.gain.setValueAtTime(0.0001, t0)
+    sg.gain.exponentialRampToValueAtTime(peak * 0.16, t0 + 0.003)
+    sg.gain.exponentialRampToValueAtTime(0.0001, t0 + dur * 0.45)
+    const wet = o.air === false ? null : airSpace(a)
+    if (wet) { g.connect(wet); sg.connect(wet) }
+    g.connect(a.destination); sg.connect(a.destination)
+    osc.connect(g); shim.connect(sg)
+    osc.start(t0); shim.start(t0)
+    osc.stop(t0 + dur + 0.03); shim.stop(t0 + dur + 0.03)
+  }
+  const FX = {
+    on() { return soundOn && !reduce },
+    tap() { if (this.on()) drop(1240, { gain: 0.026, dur: 0.22 }) },
+    pick() { if (this.on()) drop(1620, { gain: 0.02, dur: 0.16 }) },
+    soft() { if (this.on()) drop(760, { gain: 0.022, dur: 0.3, dir: 'down' }) },
+    open() { if (this.on()) { drop(980, { gain: 0.024, dur: 0.28 }); drop(1460, { gain: 0.02, dur: 0.32, when: 0.075 }) } },
+    close() { if (this.on()) { drop(1080, { gain: 0.021, dur: 0.26, dir: 'down' }); drop(720, { gain: 0.017, dur: 0.3, dir: 'down', when: 0.06 }) } },
+    toggle() { if (this.on()) drop(1380, { gain: 0.022, dur: 0.18 }) },
+    nav() { if (this.on()) { drop(920, { gain: 0.02, dur: 0.2 }); drop(1240, { gain: 0.017, dur: 0.22, when: 0.05 }) } },
+    day() { if (this.on()) drop(1340, { gain: 0.021, dur: 0.2 }) },
+    swap() { if (this.on()) { drop(760, { gain: 0.015, dur: 0.18, dir: 'down' }); drop(1120, { gain: 0.02, dur: 0.22, when: 0.06 }) } },
+    export() { if (this.on()) { drop(1046, { gain: 0.018, dur: 0.3 }); drop(1568, { gain: 0.015, dur: 0.34, when: 0.08 }); drop(2093, { gain: 0.011, dur: 0.4, when: 0.17 }) } },
+    hover() { if (this.on()) drop(2050, { gain: 0.007, dur: 0.09, air: false }) },
+  }
+  setSkin(skin, true)
+  refreshMediaOptions()
+
+  if (soundBox) soundBox.addEventListener('change', () => {
+    soundOn = !!soundBox.checked
+    try { localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0') } catch (err) { /* 忽略 */ }
+    if (soundOn) FX.toggle()
+  })
+
+  document.addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('button,.clickable,.legend .item,.bars .col,.srcrow.live,.cal-grid i.has,.mp-grid i.has,.mp-actions button,#btn-refresh,#track-sel,#clip-sel')
+    if (!t) return
+    if (t.id === 'btn-close') return FX.soft()
+    if (t.id === 'cal-prev' || t.id === 'cal-next') return FX.nav()
+    if (t.id === 'mp-csv' || t.id === 'mp-md' || t.id === 'mp-all') return FX.export()
+    if (t.dataset && t.dataset.skin) return FX.swap()
+    if (t.closest('.cal-grid') || t.closest('.mp-grid')) return FX.day()
+    if (t.closest('#sheetwrap') || t.closest('.calwrap')) return FX.tap()
+    if (t.id === 'btn-compact') return FX.toggle()
+    FX.tap()
+  }, true)
+  let hoverAt = 0
+  document.addEventListener('pointerover', (e) => {
+    const t = e.target.closest('.legend .item,.bars .col,.time-card,.srcrow.live,.models .mrow')
+    if (!t) return
+    const now = Date.now()
+    if (now - hoverAt < 110) return
+    hoverAt = now
+    FX.hover()
+  }, true)
+
+  /* 浮层开合的声音 */
+  const sheet = document.getElementById('sheetwrap')
+  if (sheet) new MutationObserver(() => {
+    if (sheet.classList.contains('on')) FX.open()
+    else FX.close()
+  }).observe(sheet, { attributes: true, attributeFilter: ['class'] })
+
+  const cal = document.getElementById('calwrap')
+  if (cal) new MutationObserver(() => {
+    if (cal.style.display !== 'none') FX.open()
+  }).observe(cal, { attributes: true, attributeFilter: ['style'] })
+
+  /* 数值变化轻微跳动 + 主题切换时给卡片呼吸 */
+  const watched = ['today-tokens', 'today-cost', 'grand-tokens', 'grand-cost', 'grand-time', 'today-time', 'week-time']
+  const last = new Map()
+  for (const id of watched) {
+    const el = document.getElementById(id)
+    if (!el) continue
+    last.set(id, el.textContent)
+    new MutationObserver(() => {
+      const now = el.textContent
+      if (last.get(id) === now) return
+      last.set(id, now)
+      if (reduce) return
+      el.classList.remove('bump')
+      void el.offsetWidth
+      el.classList.add('bump')
+    }).observe(el, { childList: true, characterData: true, subtree: true })
+  }
+
+  /* 首次挂载后把“入场动画”标记交给 CSS 之外的一段轻呼吸 */
+  document.body.classList.add('live')
+})()
+</script>
+</body>
+</html>
