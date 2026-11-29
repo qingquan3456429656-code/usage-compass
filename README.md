@@ -27,8 +27,9 @@
 
 | 版本 | 文件 | 适合谁 |
 | --- | --- | --- |
-| **安装版**（推荐） | `UsageCompass-Setup-1.1.0.exe` | 想装进「开始菜单」、以后能正常卸载 |
-| 便携版 | `UsageCompass-1.1.0-portable.exe` | 不想安装，双击就能用；放 U 盘也能带走 |
+| **安装版**（推荐） | `UsageCompass-Setup-1.1.2.exe` | 想装进「开始菜单」、以后能正常卸载 |
+| 小条（收起后） | 无外边框、高度按内容自适应，只显示 Token / 花费 / 时长 |
+| 便携版 | `UsageCompass-1.1.2-portable.exe` | 不想安装，双击就能用；放 U 盘也能带走 |
 
 安装版：双击 → 选安装位置 → 完成后桌面/开始菜单有「用量罗盘」。卸载在 Windows「应用和功能」里。
 便携版：双击直接运行，**不需要装 Node.js 或任何运行库**；想开机自启就把 exe 快捷方式放进 `shell:startup`。
@@ -298,7 +299,7 @@ WorkBuddy、Qoder、Trae 这些工具的**手机端、网页版**用量只存在
 # 需要 Node.js 20+（只在开发/打包时需要，最终用户不需要）
 npm install
 npm start                 # 本地运行
-npm run dist              # 生成 dist/UsageCompass-1.1.0-portable.exe
+npm run dist              # 生成 dist/UsageCompass-1.1.2-portable.exe
 ```
 
 说明：
