@@ -1345,7 +1345,7 @@
   let openMode = 'usage'
   try { if (localStorage.getItem(OPEN_KEY) === '1') openMode = 'opened' } catch (err) { /* 忽略 */ }
   function isOpenMode() { return openMode === 'opened' }
-  function openSecs(day) { let sec = 0; for (const a of Object.values((day && day.run) || {})) sec += a.seconds || 0; return sec }
+  function openSecs(day) { if (!day) return 0; if (day.openSeconds != null) return Math.round(Number(day.openSeconds) || 0); let sec = 0; for (const a of Object.values(day.run || {})) sec += a.seconds || 0; return sec }
   function openSecsList(list) { let sec = 0; for (const a of list || []) sec += a.seconds || 0; return sec }
 
   function weekday(dateKey) {
@@ -1676,7 +1676,11 @@
         '\n积分 ' + fmtPlain(allCredits) + '（' + planName + '，按官方套餐折算）'
     }
     $('grand-calls').textContent = fmtPlain(allCalls) + ' 次调用'
-    $('grand-time').textContent = fmtDuration(isOpenMode() ? openSecsList((snap.learning || {}).runs) : all.activeSeconds)
+    const Lg = snap.learning || {}
+    const grandOpen = view.tool
+      ? (function () { const hit = (Lg.runs || []).find((x) => x.id === view.tool); return hit ? Number(hit.seconds) || 0 : 0 })()
+      : (Number(Lg.openTotal) || openSecsList(Lg.runs))
+    $('grand-time').textContent = fmtDuration(isOpenMode() ? grandOpen : all.activeSeconds)
     $('grand-time-sub').textContent = isOpenMode() ? '软件开着' : '活跃区间'
 
     // 今日 / 本周
@@ -1769,7 +1773,7 @@
       if (runList.length) {
         const row = document.createElement('div')
         row.className = 'learnrow'
-        row.title = '进程开着的时长：打开软件就算，休眠/锁屏（5 分钟没动电脑）不算'
+        row.title = '进程开着的时长：打开软件就算；同一时刻只算一次（几个软件叠着开不重复计），休眠/锁屏（5 分钟没动电脑）不算'
         const main = document.createElement('span')
         main.className = 'lt'
         main.textContent = '软件打开'
@@ -2308,7 +2312,7 @@
     lines.push('- 生成时间：' + new Date().toLocaleString('zh-CN'))
     lines.push('- 合计：**' + fmtPlain(info.tokens) + '** tokens · **' + fmtMoney(info.cost) + '**（按当天生效官方 API 单价估算）')
     lines.push('- 使用时长：**' + fmtDuration(info.secs) + '** · 调用 **' + fmtCompact(info.calls) + '** 次 · 活跃 **' + info.list.filter((d) => tokTotalOf(d.tokens) > 0 || Number(d.activeSeconds) > 0).length + '** 天')
-    lines.push('- 打开时间：**' + fmtDuration(info.list.reduce((sum, d) => sum + openSecs((((lastSnap || {}).learning || {}).days || []).find((x) => x.date === d.date)), 0)) + '**（软件开着，含日志补录）')
+    lines.push('- 打开时间：**' + fmtDuration(info.list.reduce((sum, d) => sum + openSecs((((lastSnap || {}).learning || {}).days || []).find((x) => x.date === d.date)), 0)) + '**（软件开着、同一时刻只算一次，含日志补录）')
     lines.push('- AI 学习：**' + fmtDuration(info.learn) + '**')
     if (info.tools.length) lines.push('- 工具：' + info.tools.slice(0, 6).map((t) => t.label + ' ' + fmtPlain(t.tokens) + '（' + fmtMoney(t.cost) + '）').join('；'))
     lines.push('')
@@ -2398,7 +2402,7 @@
       const hit = (L.days || []).find((x) => x.date === d.date)
       return sum + openSecs(hit)
     }, 0)
-    const allOpen = openSecsList(L.runs)
+    const allOpen = view.tool ? openSecsList((L.runs || []).filter((x) => x.id === view.tool)) : (Number(L.openTotal) || openSecsList(L.runs))
     const m = metrics(day)
     // 分工具（活跃区间）
     const tools = Object.values(snap.toolTotals || {}).filter((t) => t.status === 'connected').sort((a, b) => (b.activeSeconds || 0) - (a.activeSeconds || 0))
@@ -2415,12 +2419,12 @@
         '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">打开 ' + fmtDuration(openSecs(hit)) + '</span>' +
         '<span class="vv" style="width:76px;text-align:right">使用 ' + fmtDuration(d.activeSeconds || 0) + '</span></div>'
     }).join('')
-    return '<div class="sh-kpis">' + kpi('今日使用', fmtDuration(m.activeSeconds), '活跃区间') + kpi('今日打开', fmtDuration(dayOpen), '软件开着') + '</div>' +
+    return '<div class="sh-kpis">' + kpi('今日使用', fmtDuration(m.activeSeconds), '活跃区间') + kpi('今日打开', fmtDuration(dayOpen), '同一时刻只算一次') + '</div>' +
       '<div class="sh-kpis">' + kpi('本周使用', fmtDuration(days.slice(-7).reduce((sum, d) => sum + (d.activeSeconds || 0), 0)), '近 7 天') + kpi('本周打开', fmtDuration(weekOpen), '近 7 天') + kpi('累计打开', fmtDuration(allOpen), '从装机') + '</div>' +
       sec('分工具 · 使用时间', '活跃区间合并', toolHtml) +
       sec('分软件 · 打开时间', '进程开着才算', runHtml) +
       sec('近 7 天对比', isToday ? '今天' : shortDate(day.date), weekRows) +
-      '<div class="sh-note">使用时间＝有实际动作（发消息、工具调用等），间隔 &gt;5 分钟断开；打开时间＝软件进程开着，锁屏或 5 分钟没动不算。两个口径独立，切换只改显示。</div>'
+      '<div class="sh-note">使用时间＝有实际动作（发消息、工具调用等），间隔 &gt;5 分钟断开；打开时间＝软件进程开着，同一时刻只算一次（几个软件叠着开不重复计），锁屏或 5 分钟没动不算。两个口径独立，切换只改显示。</div>'
   }
   function sheetTokens(snap) {
     const day = currentDay(snap)

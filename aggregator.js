@@ -92,7 +92,7 @@ try {
   const { backfill } = require('./lib/applog')
   const list = backfill(ARGS.dir)
   for (const item of list) {
-    const added = LEARNING.addRunHistory(item.id, item.label, item.byDay, item.countByDay)
+    const added = LEARNING.addRunHistory(item.id, item.label, item.byDay, item.countByDay, item.spans)
     if (added > 0) log('打开时间补录', item.label, Math.round(added / 60) + ' 分钟')
   }
   if (!list.length) log('打开时间补录：没有可用的软件日志')
@@ -825,7 +825,7 @@ function buildSnapshot() {
   try {
     const dshByDay = {}
     for (const [k, sec] of activeByDay) if (sec > 0) dshByDay[k] = Math.round(sec)
-    LEARNING.addRunHistory('dsh', 'DeepSeek Harness', dshByDay, {})
+    LEARNING.addRunHistory('dsh', 'DeepSeek Harness', dshByDay, {}, allSpans)
   } catch (err) { /* 补不了就算了，不影响主流程 */ }
 
   const wbPlan = usageCredits.planFor('workbuddy', ARGS.dir)
