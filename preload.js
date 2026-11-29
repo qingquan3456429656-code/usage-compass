@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('compass', {
   setPinned: (pinned) => ipcRenderer.invoke('compass:set-pinned', !!pinned),
   setCompact: (compact) => ipcRenderer.invoke('compass:set-compact', !!compact),
   setHeight: (height) => ipcRenderer.send('compass:set-height', height),
+  setCompactHeight: (height) => ipcRenderer.invoke('compass:compact-height', height),
   setWidth: (width) => ipcRenderer.send('compass:set-width', width),
   setMode: (mode) => ipcRenderer.invoke('compass:set-mode', mode),
   exportReport: (name, content) => ipcRenderer.invoke('compass:export', { name, content }),

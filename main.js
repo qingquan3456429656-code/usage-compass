@@ -37,7 +37,11 @@ const MIN_WIDTH = 320
 const MAX_WIDTH = 1080
 const WIDE_WIDTH = 880
 const HEIGHT = 616
-const COMPACT_HEIGHT = 104
+const COMPACT_HEIGHT = 72
+function compactHeight () {
+  const css = Number(state.compactHeight) || COMPACT_HEIGHT
+  return Math.max(56, Math.round(css * (Number(state.zoom) || 1)))
+}
 const MIN_HEIGHT = 220
 const TOPMOST_LEVEL = process.platform === 'darwin' ? 'floating' : 'screen-saver'
 let topmostTimer = null
@@ -71,6 +75,7 @@ function loadState() {
       state.pinned = raw.pinned !== false
       state.compact = raw.compact === true
       if (Number.isFinite(raw.height)) state.height = Math.max(MIN_HEIGHT, Math.round(raw.height))
+      if (Number.isFinite(raw.compactHeight)) state.compactHeight = Math.min(240, Math.max(56, Math.round(raw.compactHeight)))
       state.wide = raw.wide === true
       if (Number.isFinite(raw.narrowWidth)) state.narrowWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(raw.narrowWidth)))
       if (Number.isFinite(raw.zoom)) state.zoom = Math.min(1.2, Math.max(0.85, Math.round(raw.zoom * 100) / 100))
@@ -111,7 +116,7 @@ function createWindow() {
     state.x = fallback.x
     state.y = fallback.y
   }
-  const initialHeight = state.compact ? COMPACT_HEIGHT : Math.max(MIN_HEIGHT, state.height || HEIGHT)
+  const initialHeight = state.compact ? compactHeight() : Math.max(MIN_HEIGHT, state.height || HEIGHT)
   const pos = clampToDisplay(state.x, state.y, initialHeight)
   state.x = pos.x
   state.y = pos.y
@@ -398,7 +403,15 @@ if (!gotLock) {
       const z = Math.min(1.2, Math.max(0.85, Math.round((Number(factor) || 1) * 100) / 100))
       state.zoom = z
       saveState()
-      if (win && !win.isDestroyed()) { try { win.webContents.setZoomFactor(z) } catch (err) { /* 忽略 */ } }
+      if (win && !win.isDestroyed()) {
+        try { win.webContents.setZoomFactor(z) } catch (err) { /* 忽略 */ }
+        if (state.compact) {
+          const area = screen.getDisplayMatching(win.getBounds()).workArea
+          const bb = win.getBounds()
+          const maxHeight = Math.max(56, area.y + area.height - bb.y)
+          win.setBounds({ x: bb.x, y: bb.y, width: bb.width, height: Math.min(compactHeight(), maxHeight) }, false)
+        }
+      }
       return { zoom: z }
     })
     ipcMain.handle('compass:set-mode', (_event, mode) => {
@@ -458,9 +471,9 @@ if (!gotLock) {
         // 收起前先记住展开高度，展开时按屏幕可用高度恢复
         if (next && !state.compact) {
           const current = win.getBounds().height
-          if (current > COMPACT_HEIGHT + 40) state.height = Math.min(current, maxHeight)
+          if (current > compactHeight() + 40) state.height = Math.min(current, maxHeight)
         }
-        const height = next ? COMPACT_HEIGHT : Math.min(Math.max(MIN_HEIGHT, state.height || HEIGHT), maxHeight)
+        const height = next ? compactHeight() : Math.min(Math.max(MIN_HEIGHT, state.height || HEIGHT), maxHeight)
         // 收起时用窄条宽度；展开时回到宽视图或原宽度
         const width = next
           ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, state.narrowWidth || 360))
@@ -472,6 +485,21 @@ if (!gotLock) {
       state.compact = next
       saveState()
       return { compact: state.compact, height: state.height }
+    })
+
+    ipcMain.handle('compass:compact-height', (_event, value) => {
+      if (!win || win.isDestroyed()) return { height: compactHeight() }
+      const css = Math.min(240, Math.max(56, Math.round(Number(value) || COMPACT_HEIGHT)))
+      state.compactHeight = css
+      if (state.compact) {
+        const area = screen.getDisplayMatching(win.getBounds()).workArea
+        const b = win.getBounds()
+        const maxHeight = Math.max(56, area.y + area.height - b.y)
+        const height = Math.min(compactHeight(), maxHeight)
+        win.setBounds({ x: b.x, y: b.y, width: b.width, height }, false)
+      }
+      saveState()
+      return { height: state.compact ? compactHeight() : state.height }
     })
 
     ipcMain.on('compass:set-height', (_event, value) => {

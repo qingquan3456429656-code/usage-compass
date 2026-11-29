@@ -18,6 +18,7 @@ const { Learning } = require('./lib/learning')
 const { qoderActivity } = require('./lib/qoderlog')
 const { installDayOf } = require('./lib/install')
 const usageCredits = require('./lib/credits')
+const manualUsage = require('./lib/manual')
 
 let WORKBUDDY = null
 
@@ -960,6 +961,39 @@ function buildSnapshot() {
     })
   }
 
+  // 手动补录（手机端 / 云端账号 / 其它设备），不写进 days，只并入累计
+  const manual = manualUsage.read(ARGS.dir)
+  const manualItems = []
+  for (const m of manual.items) {
+    const rate = m.cnyPerCredit || (wbPlan && m.id === 'workbuddy' ? wbRate : (usageCredits.planFor(m.id, ARGS.dir) || {}).rate) || 0
+    const cny = m.credits * rate
+    if (m.id === 'workbuddy') {
+      const base = toolTotals.workbuddy || { id: 'workbuddy', label: 'WorkBuddy', status: 'no-usage', note: '', tokens: emptyTokens(), total: 0, calls: 0, activeSeconds: 0, files: 0, error: null }
+      base.credits = (Number(base.credits) || 0) + m.credits
+      base.manualCredits = (Number(base.manualCredits) || 0) + m.credits
+      base.costPlanCny = (Number(base.costPlanCny) || 0) + cny
+      base.costCny = (Number(base.costCny) || 0) + cny
+      base.activeSeconds = (Number(base.activeSeconds) || 0) + m.seconds
+      base.manualNote = m.note
+      toolTotals.workbuddy = base
+    } else {
+      const base = toolTotals[m.id] || { id: m.id, label: m.id, status: 'no-usage', note: '', tokens: emptyTokens(), total: 0, calls: 0, activeSeconds: 0, files: 0, error: null }
+      base.credits = (Number(base.credits) || 0) + m.credits
+      base.manualCredits = (Number(base.manualCredits) || 0) + m.credits
+      base.costPlanCny = (Number(base.costPlanCny) || 0) + cny
+      base.costCny = (Number(base.costCny != null ? base.costCny : base.costApiCny) || 0) + cny
+      base.activeSeconds = (Number(base.activeSeconds) || 0) + m.seconds
+      base.manualNote = m.note
+      toolTotals[m.id] = base
+    }
+    totals.credits += m.credits
+    totals.costPlanCny += cny
+    totals.costCny += cny
+    totals.activeSeconds += m.seconds
+    manualItems.push({ id: m.id, credits: m.credits, seconds: m.seconds, cny, rate, note: m.note, plan: m.plan })
+    log('手动补录', m.id, '积分', m.credits, '秒', m.seconds, '≈¥', cny.toFixed(2))
+  }
+
   const sources = {}
   for (const c of conns) {
     sources[c.id] = {
@@ -1000,6 +1034,7 @@ function buildSnapshot() {
     },
     week, totals, days: dayList,
     toolTotals,
+    manual: { file: manual.file, items: manualItems, error: manual.error || null },
     sources,
     activity: { lastAt, fresh: Date.now() - lastAt < 10 * 60 * 1000 },
     discovery: {

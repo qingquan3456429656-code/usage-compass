@@ -247,7 +247,7 @@
     height: auto;
     max-height: calc(100vh - 20px);
     border-radius: var(--radius);
-    border: 1px solid var(--line);
+    border: 0;
     background: var(--card);
     box-shadow: var(--shadow);
     overflow: hidden;
@@ -305,10 +305,14 @@
   /* 装饰层必须脱离文档流，否则会把内容整个推到下面 */
   .card > canvas#fx, .card > .deco, .card > .clouds { position: absolute; z-index: 0; pointer-events: none; }
 
-  body.is-compact .card { max-height: none; }
+  body.is-compact { padding: 0; }
+  body.is-compact .card { max-height: none; height: 100vh; border-radius: 18px; box-shadow: none; justify-content: center; }
   body { overflow: hidden; }
   body.is-compact #btn-layers, body.is-compact #btn-wide, body.is-compact #btn-cal, body.is-compact #btn-pin { display: none; }
   body.is-compact .morehint, body.is-compact .grip { display: none; }
+  body.is-compact .ambient, body.is-compact .ambient-still, body.is-compact .ambient-video,
+  body.is-compact .ambient-scrim, body.is-compact .ambient-fade, body.is-compact .clouds,
+  body.is-compact #fx, body.is-compact .deco { display: none !important; }
 
   @keyframes rise {
     from { opacity: 0; transform: translateY(9px) scale(0.988); }
@@ -626,7 +630,7 @@
   body.is-compact .card header .titles b { font-size: 13px; }
   body.is-compact .orb { width: 21px; height: 21px; }
   body.is-compact .icon-btn { width: 21px; height: 21px; }
-  body.is-compact .compact { display: flex; align-items: center; gap: 10px; padding: 0 15px 12px; animation: fadeUp 0.3s var(--ease); }
+  body.is-compact .compact { display: flex; align-items: center; gap: 10px; padding: 0 15px 10px; animation: fadeUp 0.3s var(--ease); }
   .compact .kv { font-family: var(--serif); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .compact .kv.tokens { color: var(--ink); }
   .compact .kv small { font-family: var(--sans); font-size: 9px; color: var(--dim); font-weight: 500; margin-left: 2px; }
@@ -1816,7 +1820,7 @@
       row.className = 'srcrow' + (live ? ' live' : '') + (view.tool === item.id ? ' sel' : '')
       const dotClass = live ? 'on' : item.status === 'error' ? 'err' : 'off'
       const idleNote = item.status === 'missing' ? '本机没找到数据目录' : ''
-      const creditNote = tot.credits > 0 ? ('积分 ' + fmtPlain(tot.credits) + ' · ' + (tot.plan || item.plan || '套餐')) : ''
+      const creditNote = tot.credits > 0 ? ('积分 ' + fmtPlain(tot.credits) + (tot.manualCredits ? '（含手填 ' + fmtPlain(tot.manualCredits) + '）' : '') + ' · ' + (tot.plan || item.plan || '套餐')) : ''
       row.innerHTML = '<span class="dot ' + dotClass + '"></span>' +
         '<span class="name">' + escapeHtml(item.label) + '</span>' +
         '<span class="note">' + escapeHtml(live ? ((tot.calls || 0) + ' 次 · ' + fmtDuration(tot.activeSeconds)) : (creditNote || idleNote)) + '</span>' +
@@ -2538,10 +2542,14 @@
         '<span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(st) + (it.note ? ' · ' + escapeHtml(it.note) : '') + '</span></div>'
     }).join('')
     const unknown = (d.unknown || []).map((u) => '<div class="sh-row"><span class="nm">' + escapeHtml(u.name) + '</span><span class="vv" style="flex:1;text-align:right;color:var(--dim)">' + escapeHtml(u.path || '') + '</span></div>').join('')
-    return '<div class="sh-kpis">' + kpi('在统计', String(d.connected || 0), '个工具') + kpi('认出', String(d.count || 0), '个目录/进程') + kpi('未识别', String((d.unknown || []).length), '个') + '</div>' +
+    const man = Array.isArray(snap.manual && snap.manual.items) ? snap.manual.items : []
+    const manRows = man.map((m) => '<div class="sh-row"><span class="nm">' + escapeHtml(m.id) + (m.note ? ' · ' + escapeHtml(m.note) : '') + '</span><span class="vv" style="flex:1;text-align:right">' + (m.credits ? fmtPlain(m.credits) + ' 积分' : '') + (m.seconds ? (m.credits ? ' · ' : '') + fmtDuration(m.seconds) : '') + (m.cny ? ' · ≈' + fmtMoney(m.cny) : '') + '</span></div>').join('')
+    return '<div class="sh-kpis">'
+ + kpi('在统计', String(d.connected || 0), '个工具') + kpi('认出', String(d.count || 0), '个目录/进程') + kpi('未识别', String((d.unknown || []).length), '个') + '</div>' +
       sec('工具清单', d.scannedAt ? '扫描于 ' + new Date(d.scannedAt).toLocaleTimeString('zh-CN', { hour12: false }) : '', rows || '<div class="sh-note">—</div>') +
+      (manRows ? sec('手动补录（手机端 / 云端账号）', '来自 data/manual.json', manRows) : '') +
       (unknown ? sec('认不出的目录', '可以手动登记', unknown) : '') +
-      '<div class="sh-note">要加新软件：在数据文件夹的 watch.json 里写 {{"apps":[{{"id":"myapp","label":"名字","match":"进程名"}}]}}，重启挂件即可按「软件打开」计时；token 仍只有 DSH / OpenCode / Codex / WorkBuddy 这类本地有记录的工具能统计。</div>'
+      '<div class="sh-note">云端账号（比如 WorkBuddy 手机端、Qoder/Trae 网页版）的用量不会落到本机，读不到就只能手填：在数据文件夹的 manual.json 里写 {{"workbuddy":{{"credits":1200,"note":"手机端"}}}}。要加新软件：在数据文件夹的 watch.json 里写 {{"apps":[{{"id":"myapp","label":"名字","match":"进程名"}}]}}，重启挂件即可按「软件打开」计时；token 仍只有 DSH / OpenCode / Codex / WorkBuddy 这类本地有记录的工具能统计。</div>'
   }
   function openSheet(type) {
     if (!lastSnap) return
@@ -3380,6 +3388,33 @@
       el.classList.add('bump')
     }).observe(el, { childList: true, characterData: true, subtree: true })
   }
+
+  /* 小条高度自适应：按标题行 + 数字行的实际高度回报给主进程 */
+  let compactSent = 0
+  let compactTimer = 0
+  function measureCompact () {
+    if (!document.body.classList.contains('is-compact')) return
+    if (!window.compass || !window.compass.setCompactHeight) return
+    const head = document.querySelector('.card > header')
+    const row = document.querySelector('.card > .compact')
+    if (!head || !row) return
+    const h = Math.ceil(head.getBoundingClientRect().height + row.getBoundingClientRect().height + 2)
+    if (h < 56 || h > 240) return
+    if (Math.abs(h - compactSent) <= 1) return
+    compactSent = h
+    window.compass.setCompactHeight(h).catch(function () {})
+  }
+  function scheduleCompactMeasure () {
+    if (compactTimer) clearTimeout(compactTimer)
+    compactTimer = setTimeout(measureCompact, 90)
+  }
+  new MutationObserver(function () {
+    if (document.body.classList.contains('is-compact')) scheduleCompactMeasure()
+    else compactSent = 0
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  window.addEventListener('resize', scheduleCompactMeasure)
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleCompactMeasure)
+  setTimeout(scheduleCompactMeasure, 300)
 
   /* 首次挂载后把“入场动画”标记交给 CSS 之外的一段轻呼吸 */
   document.body.classList.add('live')
