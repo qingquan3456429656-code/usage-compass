@@ -313,6 +313,7 @@ function trayMenuTemplate() {
     { label: '刷新数据', click: () => pushSnapshot(true) },
     { label: '打开数据文件夹', click: () => shell.openPath(DATA_DIR) },
     { type: 'separator' },
+    { label: '检查更新（v' + app.getVersion() + '）', click: () => { manualCheck() } },
     { label: '退出用量罗盘', click: () => { quitting = true; app.quit() } },
   ]
 }
@@ -332,6 +333,86 @@ function createTray() {
     tray.on('click', toggleVisible)
   } catch (err) {
     logLife('tray failed ' + (err && err.message))
+  }
+}
+
+let updater = null
+let updateCheckedOnce = false
+
+function updaterDialog (info) {
+  return dialog.showMessageBox(win || undefined, {
+    type: 'info',
+    title: '用量罗盘有新版本',
+    message: 'v' + info.version + ' 已下载好',
+    detail: '现在重启就会用上新版；点“稍后”会在你退出程序时自动装上。',
+    buttons: ['立即重启更新', '稍后'],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  }).then((r) => {
+    if (r.response === 0) {
+      try { updater.quitAndInstall(false, true) } catch (err) { logLife('quitAndInstall fail ' + (err && err.message)) }
+    }
+  })
+}
+
+function setupUpdater () {
+  if (!app.isPackaged) { logLife('updater skipped: dev/source mode'); return }
+  if (process.env.PORTABLE_EXECUTABLE_FILE) { logLife('updater skipped: portable build'); return }
+  try {
+    updater = require('electron-updater').autoUpdater
+  } catch (err) {
+    logLife('updater load fail ' + (err && err.message))
+    return
+  }
+  updater.autoDownload = true
+  updater.autoInstallOnAppQuit = true
+  updater.logger = {
+    info () {},
+    warn () {},
+    debug () {},
+    error (...args) { logLife('updater ' + args.map((x) => (x && x.message) || String(x)).join(' ')) },
+  }
+  updater.on('error', (err) => logLife('updater error ' + (err && err.message)))
+  updater.on('update-available', (info) => logLife('update available ' + info.version))
+  updater.on('update-not-available', () => { logLife('update none (current ' + app.getVersion() + ')'); updateCheckedOnce = true })
+  updater.on('download-progress', (p) => { if (p && p.percent) logLife('update downloading ' + Math.round(p.percent) + '%') })
+  updater.on('update-downloaded', (info) => {
+    logLife('update downloaded ' + info.version)
+    updateCheckedOnce = true
+    if (state.updates === false) return
+    updaterDialog(info)
+  })
+  const check = () => {
+    updater.checkForUpdates().catch((err) => logLife('check fail ' + (err && err.message)))
+  }
+  setTimeout(check, 8000)
+  const timer = setInterval(check, 6 * 60 * 60 * 1000)
+  if (timer.unref) timer.unref()
+}
+
+async function manualCheck () {
+  if (!updater) {
+    const r = await dialog.showMessageBox(win || undefined, {
+      type: 'info',
+      title: '检查更新',
+      message: '当前是源码运行版（v' + app.getVersion() + '）',
+      detail: '自动更新只对安装版生效。要传给朋友或想用自动更新，请下载安装版：\nhttps://github.com/qingquan3456429656-code/usage-compass/releases/latest',
+      buttons: ['打开下载页', '关闭'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (r.response === 0) shell.openExternal('https://github.com/qingquan3456429656-code/usage-compass/releases/latest')
+    return
+  }
+  try {
+    const info = await updater.checkForUpdates()
+    if (info && info.updateInfo && info.updateInfo.version === app.getVersion()) {
+      await dialog.showMessageBox(win || undefined, { type: 'info', title: '检查更新', message: '已经是最新版 v' + app.getVersion(), buttons: ['好'], noLink: true })
+    }
+  } catch (err) {
+    await dialog.showMessageBox(win || undefined, { type: 'warning', title: '检查更新', message: '检查失败', detail: String((err && err.message) || err), buttons: ['好'], noLink: true })
   }
 }
 
@@ -365,6 +446,7 @@ if (!gotLock) {
     createTray()
     startAggregator()
     startWatcher()
+    setupUpdater()
     const disp = screen.getPrimaryDisplay()
     logLife('bounds=' + JSON.stringify(win.getBounds()) + ' scale=' + disp.scaleFactor + ' workArea=' + JSON.stringify(disp.workArea) + ' displays=' + screen.getAllDisplays().length)
 
