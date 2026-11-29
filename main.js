@@ -338,6 +338,7 @@ function createTray() {
 
 let updater = null
 let updateCheckedOnce = false
+let pendingInstaller = null
 
 function updaterDialog (info) {
   return dialog.showMessageBox(win || undefined, {
@@ -458,11 +459,9 @@ async function fallbackCheck (opts) {
     fs.writeFileSync(target, buf)
     logLife('fallback update downloaded ' + target + ' bytes=' + buf.length)
     try { if (tray) tray.setToolTip('用量罗盘 · 正在安装更新…') } catch (err) { /* 忽略 */ }
+    pendingInstaller = target
     quitting = true
-    const child = spawn(target, ['/S'], { detached: true, stdio: 'ignore' })
-    child.on('error', (err) => logLife('installer fail ' + (err && err.message)))
-    child.unref()
-    setTimeout(() => app.quit(), 600)
+    setTimeout(() => app.quit(), 500)
   } catch (err) {
     logLife('fallback fail ' + (err && err.message))
     if (opts && opts.manual) await dialog.showMessageBox(win || undefined, { type: 'warning', title: '检查更新', message: '检查失败', detail: String((err && err.message) || err), buttons: ['好'], noLink: true })
@@ -503,6 +502,22 @@ function registerShortcut() {
     logLife('shortcut failed ' + (err && err.message))
   }
 }
+
+app.on('will-quit', () => {
+  if (!pendingInstaller) return
+  const file = pendingInstaller
+  pendingInstaller = null
+  try {
+    const child = spawn(file, ['/S'], { detached: true, stdio: 'ignore' })
+    child.on('exit', () => {
+      try { spawn(process.execPath, [], { detached: true, stdio: 'ignore' }).unref() } catch (err) { /* 忽略 */ }
+    })
+    child.on('error', (err) => logLife('installer fail ' + (err && err.message)))
+    child.unref()
+  } catch (err) {
+    logLife('installer spawn fail ' + (err && err.message))
+  }
+})
 
 app.setAppUserModelId('local.usage-compass')
 
