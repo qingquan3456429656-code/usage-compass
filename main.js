@@ -420,6 +420,59 @@ async function relAsset (name, accept) {
   return { version: String(body.tag_name || '').replace(/^v/, ''), res, asset }
 }
 
+let latestCache = null
+
+async function latestRelease () {
+  if (latestCache && Date.now() - latestCache.at < 5 * 60 * 1000) return latestCache.body
+  const res = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', {
+    headers: { 'user-agent': 'usage-compass', accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(25000),
+  })
+  if (!res.ok) throw new Error('release api ' + res.status)
+  const body = await res.json()
+  latestCache = { at: Date.now(), body }
+  return body
+}
+
+async function downloadToFile (asset, target, onPct) {
+  const res = await fetch(asset.url, {
+    headers: { accept: 'application/octet-stream', 'user-agent': 'usage-compass' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(90 * 60 * 1000),
+  })
+  if (!res.ok) throw new Error('asset http ' + res.status)
+  const total = Number(res.headers.get('content-length')) || Number(asset.size) || 0
+  const hash = require('node:crypto').createHash('sha512')
+  let got = 0
+  let lastPct = -1
+  await new Promise((resolve, reject) => {
+    const ws = fs.createWriteStream(target)
+    ws.on('error', reject)
+    ;(async () => {
+      try {
+        for await (const chunk of res.body) {
+          got += chunk.length
+          hash.update(chunk)
+          if (!ws.write(chunk)) await new Promise((r) => ws.once('drain', r))
+          if (total) {
+            const pct = Math.floor((got / total) * 100)
+            if (pct >= lastPct + 5) {
+              lastPct = pct
+              logLife('update dl ' + pct + '%')
+              if (onPct) onPct(pct)
+            }
+          }
+        }
+        ws.end(resolve)
+      } catch (err) {
+        ws.destroy()
+        reject(err)
+      }
+    })()
+  })
+  return { bytes: got, sha: hash.digest('base64') }
+}
+
 async function fallbackCheck (opts) {
   if (fallbackTried && !(opts && opts.force)) return
   fallbackTried = true
@@ -434,30 +487,43 @@ async function fallbackCheck (opts) {
       return
     }
     logLife('fallback update available ' + version)
+    const dayKey = new Date().toISOString().slice(0, 10)
+    const skipKey = version + '@' + dayKey
+    if (state.updateSkip === skipKey) { logLife('fallback prompt skipped (already asked today)'); return }
     const pick = await dialog.showMessageBox(win || undefined, {
       type: 'info',
       title: '发现新版本',
       message: 'v' + version + ' 可以更新',
-      detail: 'GitHub 网页通道连不上，已切到 GitHub API 下载。下载完成后会自动静默安装并重启。',
-      buttons: ['下载并安装', '稍后'],
+      detail: '当前网络直连 GitHub 很慢，100 MB 左右的安装包可能要几十分钟。\n建议点「打开发布页」手动下载；也可以点「后台下载」让它慢慢下完自动安装。',
+      buttons: ['打开发布页', '后台下载', '稍后'],
       defaultId: 0,
-      cancelId: 1,
+      cancelId: 2,
       noLink: true,
     })
-    if (pick.response !== 0) return
+    if (pick.response === 0) {
+      shell.openExternal('https://github.com/qingquan3456429656-code/usage-compass/releases/latest')
+      return
+    }
+    if (pick.response !== 1) {
+      state.updateSkip = skipKey
+      saveState()
+      return
+    }
     const setupName = /url:\s*(UsageCompass-Setup-[0-9.]+\.exe)/.exec(yml)
+    if (!setupName) throw new Error('setup asset missing')
     const shaLine = /sha512:\s*([A-Za-z0-9+/=]+)/.exec(yml)
     const sizeLine = /size:\s*([0-9]+)/.exec(yml)
-    const res = await relAsset(setupName ? setupName[1] : '')
+    const releaseBody = await latestRelease()
+    const setupAsset = (releaseBody.assets || []).find((a) => a.name === setupName[1])
+    if (!setupAsset) throw new Error('release asset missing ' + setupName[1])
     const target = path.join(os.tmpdir(), setupName[1])
-    const buf = Buffer.from(await res.res.arrayBuffer())
-    if (sizeLine && buf.length !== Number(sizeLine[1])) throw new Error('size mismatch ' + buf.length + '/' + sizeLine[1])
-    if (shaLine) {
-      const got = require('node:crypto').createHash('sha512').update(buf).digest('base64')
-      if (got !== shaLine[1]) throw new Error('sha512 mismatch')
-    }
-    fs.writeFileSync(target, buf)
-    logLife('fallback update downloaded ' + target + ' bytes=' + buf.length)
+    logLife('fallback download start ' + setupName[1] + ' bytes=' + (sizeLine ? sizeLine[1] : '?'))
+    const got = await downloadToFile(setupAsset, target, (pct) => {
+      try { if (tray) tray.setToolTip('用量罗盘 · 下载更新 ' + pct + '%') } catch (err) { /* 忽略 */ }
+    })
+    if (sizeLine && got.bytes !== Number(sizeLine[1])) throw new Error('size mismatch ' + got.bytes + '/' + sizeLine[1])
+    if (shaLine && got.sha !== shaLine[1]) throw new Error('sha512 mismatch')
+    logLife('fallback update downloaded ' + target + ' bytes=' + got.bytes)
     try { if (tray) tray.setToolTip('用量罗盘 · 正在安装更新…') } catch (err) { /* 忽略 */ }
     pendingInstaller = target
     quitting = true
