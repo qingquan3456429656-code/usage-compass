@@ -1210,7 +1210,7 @@
     </div>
     <div class="lh" style="margin-top:6px">字号</div>
     <div class="lrow" id="zoom-row"><button data-zoom="0.9">小</button><button data-zoom="1">标准</button><button data-zoom="1.08">大</button><button data-zoom="1.16">特大</button></div>
-    <div class="lh" style="margin-top:6px">底色 <span style="font-weight:400;color:var(--dim)">· 纸感专属</span></div>
+    <div class="lh" id="tone-label" style="margin-top:6px">底色 <span style="font-weight:400;color:var(--dim)">· 纸感专属</span></div>
     <div class="lrow tints" id="tone-row">
       <button data-tone="auto" title="跟随纸感默认">默认</button>
       <button data-tone="cool" style="--sw:#e7edf3">冷灰</button>
@@ -2366,7 +2366,7 @@
     scheduleFit()
   }
   applyLayout()
-  $('btn-layers').addEventListener('click', (e) => { e.stopPropagation(); $('layers').classList.toggle('on'); refreshMediaOptions() })
+  $('btn-layers').addEventListener('click', (e) => { e.stopPropagation(); $('layers').classList.toggle('on'); if (window.__hudRefreshMedia) window.__hudRefreshMedia() })
   $('layers').addEventListener('click', (e) => e.stopPropagation())
   document.addEventListener('click', () => $('layers').classList.remove('on'))
   for (const box of document.querySelectorAll('#layers input[data-sec]')) {
@@ -3187,6 +3187,7 @@
   }
   async function refreshMediaOptions() {
     if (!window.compass || !window.compass.mediaList) return
+    window.__hudRefreshMedia = refreshMediaOptions
     try {
       const m = await window.compass.mediaList('music')
       const v = await window.compass.mediaList('video')
@@ -3261,6 +3262,9 @@
     const isPaper = skin === 'paper'
     if (themeLabel) themeLabel.style.display = isPaper ? '' : 'none'
     if (themeRow) themeRow.style.display = isPaper ? '' : 'none'
+    if (toneRow) toneRow.style.display = isPaper ? '' : 'none'
+    const toneLabel = document.getElementById('tone-label')
+    if (toneLabel) toneLabel.style.display = isPaper ? '' : 'none'
     setTimeout(() => root.classList.remove('skinning'), 460)
     restartFx()
     if (!quiet) FX.open()
