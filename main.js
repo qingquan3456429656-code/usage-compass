@@ -12,6 +12,7 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
+const fsp = fs.promises
 const os = require('node:os')
 
 const APP_DIR = __dirname
@@ -374,7 +375,7 @@ function setupUpdater () {
     debug () {},
     error (...args) { logLife('updater ' + args.map((x) => (x && x.message) || String(x)).join(' ')) },
   }
-  updater.on('error', (err) => { logLife('updater error ' + (err && err.message)); fallbackCheck().catch(() => {}) })
+  updater.on('error', (err) => { logLife('updater error ' + (err && err.message)); payloadCheck().then((ok) => { if (!ok) return fallbackCheck() }).catch(() => {}) })
   updater.on('update-available', (info) => logLife('update available ' + info.version))
   updater.on('update-not-available', () => { logLife('update none (current ' + app.getVersion() + ')'); updateCheckedOnce = true })
   updater.on('download-progress', (p) => { if (p && p.percent) logLife('update downloading ' + Math.round(p.percent) + '%') })
@@ -385,9 +386,11 @@ function setupUpdater () {
     updaterDialog(info)
   })
   const check = () => {
-    updater.checkForUpdates().catch((err) => { logLife('check fail ' + (err && err.message)); fallbackCheck().catch(() => {}) })
+    updater.checkForUpdates().catch((err) => { logLife('check fail ' + (err && err.message)); payloadCheck().then((ok) => { if (!ok) return fallbackCheck() }).catch(() => {}) })
   }
   setTimeout(check, 8000)
+  const payloadTimer = setTimeout(() => { payloadCheck().catch(() => {}) }, 12000)
+  if (payloadTimer.unref) payloadTimer.unref()
   const timer = setInterval(check, 6 * 60 * 60 * 1000)
   if (timer.unref) timer.unref()
 }
@@ -473,6 +476,110 @@ async function downloadToFile (asset, target, onPct) {
   return { bytes: got, sha: hash.digest('base64') }
 }
 
+let payloadBusy = false
+async function payloadCheck (opts) {
+  if (!app.isPackaged) return false
+  if (process.env.PORTABLE_EXECUTABLE_FILE) { logLife('payload skipped: portable'); return false }
+  if (payloadBusy) { logLife('payload busy, skip'); return true }
+  payloadBusy = true
+  try {
+    const rel = await latestRelease()
+    const assets = rel.assets || []
+    const metaAsset = assets.find((a) => a.name === 'payload.json')
+    if (!metaAsset) { logLife('payload meta missing'); return false }
+    const metaRes = await fetch(metaAsset.url, { headers: { accept: 'application/octet-stream', 'user-agent': 'usage-compass' }, redirect: 'follow', signal: AbortSignal.timeout(25000) })
+    if (!metaRes.ok) throw new Error('payload meta ' + metaRes.status)
+    const meta = JSON.parse(await metaRes.text())
+    const version = String(meta.version || rel.tag_name || '').replace(/^v/, '')
+    if (!version) return false
+    if (!isNewer(version, app.getVersion())) {
+      logLife('payload none (current ' + app.getVersion() + ')')
+      if (opts && opts.manual) await dialog.showMessageBox(win || undefined, { type: 'info', title: '检查更新', message: '已经是最新版 v' + app.getVersion(), buttons: ['好'], noLink: true })
+      return false
+    }
+    const size = Number(meta.size) || 0
+    const mb = (size / 1048576).toFixed(1)
+    logLife('payload available ' + version + ' bytes=' + size)
+    if (opts && opts.silent) return true
+    const dayKey = new Date().toISOString().slice(0, 10)
+    const skipKey = version + '@' + dayKey
+    if (state.updateSkip === skipKey) { logLife('payload prompt skipped (already asked today)'); return true }
+    const auto = process.env.USAGE_COMPASS_PAYLOAD_AUTO === '1'
+    const pick = auto ? { response: 0 } : await dialog.showMessageBox(win || undefined, {
+      type: 'info',
+      title: '发现新版本',
+      message: 'v' + version + ' 可以更新（约 ' + mb + ' MB）',
+      detail: '这是轻量更新：只替换程序代码和界面，下载快。下载完成后会自动关闭并重启到新版。',
+      buttons: ['立即更新', '稍后'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (pick.response !== 0) { state.updateSkip = skipKey; saveState(); return true }
+    const asset = assets.find((a) => a.name === meta.asset)
+    if (!asset) throw new Error('payload asset missing ' + meta.asset)
+    const target = path.join(os.tmpdir(), 'usage-compass-app-' + version + '-' + Date.now() + '.tar.gz')
+    const got = await downloadToFile(asset, target, (pct) => {
+      try { if (tray) tray.setToolTip('用量罗盘 · 下载更新 ' + pct + '%') } catch (err) { /* 忽略 */ }
+    })
+    if (size && got.bytes !== size) throw new Error('payload size mismatch ' + got.bytes + '/' + size)
+    if (meta.sha512 && got.sha !== meta.sha512) throw new Error('payload sha512 mismatch')
+    const resDir = process.resourcesPath
+    const newDir = path.join(resDir, 'app.new')
+    await fsp.rm(newDir, { recursive: true, force: true })
+    await fsp.mkdir(newDir, { recursive: true })
+    const code = await new Promise((resolve) => {
+      const p = spawn('tar.exe', ['-xzf', target, '-C', newDir], { windowsHide: true })
+      p.on('exit', (c) => resolve(c))
+      p.on('error', () => resolve(-1))
+    })
+    if (code !== 0) throw new Error('payload extract exit ' + code)
+    if (!fs.existsSync(path.join(newDir, 'package.json')) || !fs.existsSync(path.join(newDir, 'main.js'))) throw new Error('payload invalid')
+    const exe = path.join(path.dirname(process.execPath), 'UsageCompass.exe')
+    const script = path.join(resDir, 'swap-update.cmd')
+    const lines = [
+      '@echo off',
+      'setlocal',
+      'cd /d "%~dp0"',
+      'taskkill /f /im UsageCompass.exe >nul 2>&1',
+      'set tries=0',
+      ':waitapp',
+      'ping -n 2 127.0.0.1 >nul',
+      'if exist "app.old" rmdir /s /q "app.old" >nul 2>&1',
+      'move /y "app" "app.old" >nul 2>&1',
+      'if not errorlevel 1 goto swapped',
+      'set /a tries+=1',
+      'if %tries% lss 30 goto waitapp',
+      'goto restore',
+      ':swapped',
+      'move /y "app.new" "app" >nul 2>&1',
+      'if errorlevel 1 goto restore',
+      'start "" "' + exe + '"',
+      'ping -n 4 127.0.0.1 >nul',
+      'rmdir /s /q "app.old" >nul 2>&1',
+      'exit /b 0',
+      ':restore',
+      'if exist "app.old" move /y "app.old" "app" >nul 2>&1',
+      'start "" "' + exe + '"',
+      'exit /b 1',
+      '',
+    ]
+    fs.writeFileSync(script, lines.join('\r\n'), 'utf8')
+    logLife('payload downloaded ' + version + ' bytes=' + got.bytes + ' extracting done')
+    try { if (tray) tray.setToolTip('用量罗盘 · 正在应用更新…') } catch (err) { /* 忽略 */ }
+    spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+    quitting = true
+    setTimeout(() => app.quit(), 400)
+    return true
+  } catch (err) {
+    logLife('payload fail ' + (err && err.message))
+    if (opts && opts.manual) await dialog.showMessageBox(win || undefined, { type: 'warning', title: '检查更新', message: '轻量更新检查失败', detail: String((err && err.message) || err), buttons: ['好'], noLink: true })
+    return false
+  } finally {
+    payloadBusy = false
+  }
+}
+
 async function fallbackCheck (opts) {
   if (fallbackTried && !(opts && opts.force)) return
   fallbackTried = true
@@ -556,7 +663,8 @@ async function manualCheck () {
     }
   } catch (err) {
     logLife('manual check fail ' + (err && err.message))
-    await fallbackCheck({ force: true, manual: true })
+    const ok = await payloadCheck({ manual: true })
+    if (!ok) await fallbackCheck({ force: true, manual: true })
   }
 }
 
