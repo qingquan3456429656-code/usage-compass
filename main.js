@@ -385,12 +385,14 @@ function setupUpdater () {
     if (state.updates === false) return
     updaterDialog(info)
   })
+  const fullCheck = () => {
+    updater.checkForUpdates().catch((err) => { logLife('check fail ' + (err && err.message)); fallbackCheck().catch(() => {}) })
+  }
+  // 先轻量：有 payload 就只用 payload（约 5 MB）；没有才走完整安装包
   const check = () => {
-    updater.checkForUpdates().catch((err) => { logLife('check fail ' + (err && err.message)); payloadCheck().then((ok) => { if (!ok) return fallbackCheck() }).catch(() => {}) })
+    payloadCheck().then((handled) => { if (!handled) fullCheck() }).catch(() => fullCheck())
   }
   setTimeout(check, 8000)
-  const payloadTimer = setTimeout(() => { payloadCheck().catch(() => {}) }, 12000)
-  if (payloadTimer.unref) payloadTimer.unref()
   const timer = setInterval(check, 6 * 60 * 60 * 1000)
   if (timer.unref) timer.unref()
 }
