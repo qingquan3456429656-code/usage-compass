@@ -373,7 +373,7 @@ function setupUpdater () {
     debug () {},
     error (...args) { logLife('updater ' + args.map((x) => (x && x.message) || String(x)).join(' ')) },
   }
-  updater.on('error', (err) => logLife('updater error ' + (err && err.message)))
+  updater.on('error', (err) => { logLife('updater error ' + (err && err.message)); fallbackCheck().catch(() => {}) })
   updater.on('update-available', (info) => logLife('update available ' + info.version))
   updater.on('update-not-available', () => { logLife('update none (current ' + app.getVersion() + ')'); updateCheckedOnce = true })
   updater.on('download-progress', (p) => { if (p && p.percent) logLife('update downloading ' + Math.round(p.percent) + '%') })
@@ -384,11 +384,89 @@ function setupUpdater () {
     updaterDialog(info)
   })
   const check = () => {
-    updater.checkForUpdates().catch((err) => logLife('check fail ' + (err && err.message)))
+    updater.checkForUpdates().catch((err) => { logLife('check fail ' + (err && err.message)); fallbackCheck().catch(() => {}) })
   }
   setTimeout(check, 8000)
   const timer = setInterval(check, 6 * 60 * 60 * 1000)
   if (timer.unref) timer.unref()
+}
+
+const UPDATE_REPO = 'qingquan3456429656-code/usage-compass'
+let fallbackTried = false
+
+function isNewer (a, b) {
+  const pa = String(a).split('.').map((n) => parseInt(n, 10) || 0)
+  const pb = String(b).split('.').map((n) => parseInt(n, 10) || 0)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const x = pa[i] || 0
+    const y = pb[i] || 0
+    if (x > y) return true
+    if (x < y) return false
+  }
+  return false
+}
+
+async function relAsset (name, accept) {
+  const rel = await fetch('https://api.github.com/repos/' + UPDATE_REPO + '/releases/latest', {
+    headers: { 'user-agent': 'usage-compass', accept: 'application/vnd.github+json' },
+  })
+  if (!rel.ok) throw new Error('release api ' + rel.status)
+  const body = await rel.json()
+  const asset = (body.assets || []).find((a) => a.name === name)
+  if (!asset) throw new Error('asset missing ' + name)
+  const res = await fetch(asset.url, { headers: { accept: accept || 'application/octet-stream', 'user-agent': 'usage-compass' }, redirect: 'follow' })
+  if (!res.ok) throw new Error('asset ' + name + ' ' + res.status)
+  return { version: String(body.tag_name || '').replace(/^v/, ''), res, asset }
+}
+
+async function fallbackCheck (opts) {
+  if (fallbackTried && !(opts && opts.force)) return
+  fallbackTried = true
+  try {
+    const meta = await relAsset('latest.yml')
+    const yml = await meta.res.text()
+    const latest = /version:\s*([0-9.]+)/.exec(yml)
+    const version = (latest && latest[1]) || meta.version
+    if (!version || !isNewer(version, app.getVersion())) {
+      logLife('fallback update none (current ' + app.getVersion() + ')')
+      if (opts && opts.manual) await dialog.showMessageBox(win || undefined, { type: 'info', title: '检查更新', message: '已经是最新版 v' + app.getVersion(), buttons: ['好'], noLink: true })
+      return
+    }
+    logLife('fallback update available ' + version)
+    const pick = await dialog.showMessageBox(win || undefined, {
+      type: 'info',
+      title: '发现新版本',
+      message: 'v' + version + ' 可以更新',
+      detail: 'GitHub 网页通道连不上，已切到 GitHub API 下载。下载完成后会自动静默安装并重启。',
+      buttons: ['下载并安装', '稍后'],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    })
+    if (pick.response !== 0) return
+    const setupName = /url:\s*(UsageCompass-Setup-[0-9.]+\.exe)/.exec(yml)
+    const shaLine = /sha512:\s*([A-Za-z0-9+/=]+)/.exec(yml)
+    const sizeLine = /size:\s*([0-9]+)/.exec(yml)
+    const res = await relAsset(setupName ? setupName[1] : '')
+    const target = path.join(os.tmpdir(), setupName[1])
+    const buf = Buffer.from(await res.res.arrayBuffer())
+    if (sizeLine && buf.length !== Number(sizeLine[1])) throw new Error('size mismatch ' + buf.length + '/' + sizeLine[1])
+    if (shaLine) {
+      const got = require('node:crypto').createHash('sha512').update(buf).digest('base64')
+      if (got !== shaLine[1]) throw new Error('sha512 mismatch')
+    }
+    fs.writeFileSync(target, buf)
+    logLife('fallback update downloaded ' + target + ' bytes=' + buf.length)
+    try { if (tray) tray.setToolTip('用量罗盘 · 正在安装更新…') } catch (err) { /* 忽略 */ }
+    quitting = true
+    const child = spawn(target, ['/S'], { detached: true, stdio: 'ignore' })
+    child.on('error', (err) => logLife('installer fail ' + (err && err.message)))
+    child.unref()
+    setTimeout(() => app.quit(), 600)
+  } catch (err) {
+    logLife('fallback fail ' + (err && err.message))
+    if (opts && opts.manual) await dialog.showMessageBox(win || undefined, { type: 'warning', title: '检查更新', message: '检查失败', detail: String((err && err.message) || err), buttons: ['好'], noLink: true })
+  }
 }
 
 async function manualCheck () {
@@ -412,7 +490,8 @@ async function manualCheck () {
       await dialog.showMessageBox(win || undefined, { type: 'info', title: '检查更新', message: '已经是最新版 v' + app.getVersion(), buttons: ['好'], noLink: true })
     }
   } catch (err) {
-    await dialog.showMessageBox(win || undefined, { type: 'warning', title: '检查更新', message: '检查失败', detail: String((err && err.message) || err), buttons: ['好'], noLink: true })
+    logLife('manual check fail ' + (err && err.message))
+    await fallbackCheck({ force: true, manual: true })
   }
 }
 
