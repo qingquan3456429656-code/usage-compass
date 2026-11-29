@@ -76,6 +76,7 @@ function loadState() {
       state.compact = raw.compact === true
       if (Number.isFinite(raw.height)) state.height = Math.max(MIN_HEIGHT, Math.round(raw.height))
       if (Number.isFinite(raw.compactHeight)) state.compactHeight = Math.min(240, Math.max(56, Math.round(raw.compactHeight)))
+      if (Number.isFinite(raw.compactWidth)) state.compactWidth = Math.min(560, Math.max(240, Math.round(raw.compactWidth)))
       state.wide = raw.wide === true
       if (Number.isFinite(raw.narrowWidth)) state.narrowWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Math.round(raw.narrowWidth)))
       if (Number.isFinite(raw.zoom)) state.zoom = Math.min(1.2, Math.max(0.85, Math.round(raw.zoom * 100) / 100))
@@ -122,7 +123,7 @@ function createWindow() {
   state.y = pos.y
 
   win = new BrowserWindow({
-    width: state.compact ? (state.narrowWidth || WIDTH) : (state.wide ? Math.min(MAX_WIDTH, Math.max(760, WIDE_WIDTH)) : state.width),
+    width: state.compact ? (state.compactWidth || state.narrowWidth || WIDTH) : (state.wide ? Math.min(MAX_WIDTH, Math.max(760, WIDE_WIDTH)) : state.width),
     height: initialHeight,
     x: state.x,
     y: state.y,
@@ -487,6 +488,22 @@ if (!gotLock) {
       return { compact: state.compact, height: state.height }
     })
 
+    ipcMain.handle('compass:compact-width', (_event, value) => {
+      if (!win || win.isDestroyed()) return { width: state.compactWidth || WIDTH }
+      const area = screen.getDisplayMatching(win.getBounds()).workArea
+      const w = Math.min(560, Math.max(240, Math.round(Number(value) || WIDTH)))
+      state.compactWidth = w
+      if (state.compact) {
+        const b = win.getBounds()
+        const width = Math.min(w, Math.max(240, area.width - 16))
+        const x = Math.min(Math.max(area.x, b.x), area.x + area.width - width)
+        win.setBounds({ x, y: b.y, width, height: b.height }, false)
+        state.x = x
+      }
+      saveState()
+      return { width: state.compactWidth }
+    })
+
     ipcMain.handle('compass:compact-height', (_event, value) => {
       if (!win || win.isDestroyed()) return { height: compactHeight() }
       const css = Math.min(240, Math.max(56, Math.round(Number(value) || COMPACT_HEIGHT)))
@@ -534,6 +551,43 @@ if (!gotLock) {
       pushSnapshot(true)
       return { ok: true }
     })
+    /* ── 手动补录云端用量（手机端/其他设备） ─────────────── */
+    function manualFile () { return path.join(DATA_DIR, 'manual.json') }
+    function readManual () {
+      try {
+        const raw = fs.readFileSync(manualFile(), 'utf8').replace(/^\uFEFF/, '')
+        const obj = JSON.parse(raw)
+        return obj && typeof obj === 'object' ? obj : {}
+      } catch (err) { return {} }
+    }
+    function writeManual (obj) {
+      fs.mkdirSync(DATA_DIR, { recursive: true })
+      const file = manualFile()
+      const tmp = file + '.tmp'
+      fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), 'utf8')
+      fs.renameSync(tmp, file)
+    }
+    ipcMain.handle('compass:manual-get', () => ({ ok: true, file: manualFile(), data: readManual() }))
+    ipcMain.handle('compass:manual-save', (_event, payload) => {
+      const tool = String(payload && payload.tool || '').trim()
+      if (!/^[a-z0-9_-]{2,32}$/i.test(tool)) return { ok: false, error: '工具名不合法' }
+      const credits = Math.max(0, Number(payload && payload.credits) || 0)
+      const seconds = Math.max(0, Math.round(Number(payload && payload.seconds) || 0))
+      if (!credits && !seconds) return { ok: false, error: '积分和分钟至少填一个' }
+      const obj = readManual()
+      const prev = obj[tool] && typeof obj[tool] === 'object' ? obj[tool] : {}
+      obj[tool] = Object.assign({}, prev, { credits, seconds })
+      const note = String(payload && payload.note || '').trim()
+      if (note) obj[tool].note = note; else delete obj[tool].note
+      writeManual(obj)
+      return { ok: true, data: obj }
+    })
+    ipcMain.handle('compass:manual-remove', (_event, tool) => {
+      const obj = readManual()
+      if (tool && obj[tool]) { delete obj[tool]; writeManual(obj) }
+      return { ok: true, data: obj }
+    })
+
     ipcMain.handle('compass:open-data', () => {
       shell.openPath(DATA_DIR)
       return { ok: true }

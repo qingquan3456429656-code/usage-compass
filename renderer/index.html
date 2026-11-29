@@ -630,6 +630,7 @@
   body.is-compact .card header .titles b { font-size: 13px; }
   body.is-compact .orb { width: 21px; height: 21px; }
   body.is-compact .icon-btn { width: 21px; height: 21px; }
+  body.is-compact .compact .kv, body.is-compact .compact .hint { white-space: nowrap; }
   body.is-compact .compact { display: flex; align-items: center; gap: 10px; padding: 0 15px 10px; animation: fadeUp 0.3s var(--ease); }
   .compact .kv { font-family: var(--serif); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
   .compact .kv.tokens { color: var(--ink); }
@@ -674,6 +675,15 @@
 
   /* 宽视图 */
   body.is-wide main { display: block; padding-right: 338px; }
+  .lrow.manualrow { gap: 5px; flex-wrap: nowrap; }
+  .lrow.manualrow select, .lrow.manualrow input { background: var(--card-2); border: 1px solid var(--line); color: var(--ink); border-radius: 8px; padding: 5px 7px; font-size: 11px; min-width: 0; font-family: inherit; }
+  .lrow.manualrow select:focus, .lrow.manualrow input:focus { outline: none; border-color: var(--accent); }
+  #man-tool { flex: 0 0 92px; }
+  #man-credits { flex: 0 0 58px; }
+  #man-minutes { flex: 0 0 54px; }
+  #man-note { flex: 1 1 auto; }
+  #man-save, #man-clear { flex: 0 0 auto; font-size: 11px; padding: 5px 9px; }
+  .manstat { font-size: 10px; color: var(--dim); line-height: 1.55; padding: 3px 4px 0; word-break: break-all; }
   body.is-compact #monthpanel { display: none !important; }
   body.is-wide #monthpanel {
     display: flex; position: absolute; top: 70px; right: 10px; width: 322px;
@@ -1168,6 +1178,23 @@
     <div class="lrow medirow"><select id="track-sel" title="选背景音乐"><option value="auto">跟随皮肤（内置）</option></select><button id="track-add" title="添加本机音乐（复制到 music 文件夹）">＋</button><button id="track-open" title="打开音乐文件夹">📂</button></div>
     <label><input type="checkbox" id="opt-ambient" checked>氛围动画</label>
     <div class="lrow medirow"><select id="clip-sel" title="选氛围视频"><option value="auto">跟随皮肤（内置）</option></select><button id="clip-add" title="添加本机视频（复制到 videos 文件夹）">＋</button><button id="clip-open" title="打开视频文件夹">📂</button></div>
+    <div class="lh" style="margin-top:6px">手动补录（手机 / 云端）</div>
+    <div class="lrow manualrow">
+      <select id="man-tool" title="选要补录的工具">
+        <option value="workbuddy">WorkBuddy</option>
+        <option value="qoder">Qoder</option>
+        <option value="trae">Trae</option>
+        <option value="other">其他</option>
+      </select>
+      <input type="number" id="man-credits" min="0" step="1" placeholder="积分" inputmode="numeric">
+      <input type="number" id="man-minutes" min="0" step="1" placeholder="分钟" inputmode="numeric">
+      <button id="man-save" title="写入 manual.json">保存</button>
+    </div>
+    <div class="lrow manualrow">
+      <input type="text" id="man-note" placeholder="备注，如：手机端 11 月" spellcheck="false">
+      <button id="man-clear" title="清掉这个工具的补录">清空</button>
+    </div>
+    <div class="manstat" id="man-stat">—</div>
     <div class="lh" style="margin-top:6px">风格</div>
     <div class="lrow" id="skin-row">
       <button data-skin="paper">纸感</button><button data-skin="scifi">科幻</button><button data-skin="xianxia">仙侠</button><button data-skin="fantasy">西幻</button>
@@ -3389,8 +3416,55 @@
     }).observe(el, { childList: true, characterData: true, subtree: true })
   }
 
+  /* 手动补录：把手机端 / 云端账号的积分和时长写进 manual.json */
+  const manTool = document.getElementById('man-tool')
+  const manCredits = document.getElementById('man-credits')
+  const manMinutes = document.getElementById('man-minutes')
+  const manNote = document.getElementById('man-note')
+  const manStat = document.getElementById('man-stat')
+  function renderManual (data) {
+    if (!manStat) return
+    const rows = Object.keys(data || {}).filter(function (k) {
+      const v = data[k]
+      return v && typeof v === 'object' && (Number(v.credits) || Number(v.seconds))
+    }).map(function (k) {
+      const v = data[k]
+      const bits = []
+      if (Number(v.credits)) bits.push(Number(v.credits).toLocaleString('zh-CN') + ' 积分')
+      if (Number(v.seconds)) bits.push(Math.round(Number(v.seconds) / 60) + ' 分钟')
+      if (v.note) bits.push(String(v.note))
+      return k + '：' + bits.join(' · ')
+    })
+    manStat.textContent = rows.length ? rows.join('\n') : '还没有补录；填积分或分钟，点保存即可（约 15 秒后生效）'
+  }
+  async function loadManual () {
+    if (!window.compass || !window.compass.manualGet) return
+    try { const r = await window.compass.manualGet(); if (r && r.ok) renderManual(r.data) } catch (err) { /* 忽略 */ }
+  }
+  async function saveManual () {
+    if (!window.compass || !window.compass.manualSave || !manStat) return
+    const credits = Math.max(0, Math.round(Number(manCredits.value) || 0))
+    const seconds = Math.max(0, Math.round(Number(manMinutes.value) || 0)) * 60
+    const note = String(manNote.value || '').trim()
+    if (!credits && !seconds) { manStat.textContent = '积分和分钟至少填一个'; return }
+    const r = await window.compass.manualSave({ tool: manTool.value, credits, seconds, note })
+    if (r && r.ok) { renderManual(r.data); manStat.textContent += '\n已保存，约 15 秒后计入'; if (window.FX) FX.pick() }
+    else { manStat.textContent = (r && r.error) || '保存失败' }
+  }
+  async function clearManual () {
+    if (!window.compass || !window.compass.manualRemove || !manStat) return
+    const r = await window.compass.manualRemove(manTool.value)
+    if (r && r.ok) { renderManual(r.data); manCredits.value = ''; manMinutes.value = ''; manNote.value = '' }
+  }
+  const manSaveBtn = document.getElementById('man-save')
+  const manClearBtn = document.getElementById('man-clear')
+  if (manSaveBtn) manSaveBtn.addEventListener('click', saveManual)
+  if (manClearBtn) manClearBtn.addEventListener('click', clearManual)
+  loadManual()
+
   /* 小条高度自适应：按标题行 + 数字行的实际高度回报给主进程 */
   let compactSent = 0
+  let compactWidthSent = 0
   let compactTimer = 0
   function measureCompact () {
     if (!document.body.classList.contains('is-compact')) return
@@ -3399,20 +3473,33 @@
     const row = document.querySelector('.card > .compact')
     if (!head || !row) return
     const h = Math.ceil(head.getBoundingClientRect().height + row.getBoundingClientRect().height + 2)
-    if (h < 56 || h > 240) return
-    if (Math.abs(h - compactSent) <= 1) return
-    compactSent = h
-    window.compass.setCompactHeight(h).catch(function () {})
+    if (h >= 56 && h <= 240 && Math.abs(h - compactSent) > 1) {
+      compactSent = h
+      window.compass.setCompactHeight(h).catch(function () {})
+    }
+    const kids = Array.from(row.children).filter(function (el) { return !el.classList.contains('grow') })
+    if (kids.length) {
+      const gap = 10
+      const inner = kids.reduce(function (a, el) { return a + el.getBoundingClientRect().width }, 0) + gap * (kids.length - 1)
+      const needW = Math.max(280, Math.min(520, Math.ceil(inner + 34)))
+      if (Math.abs(needW - compactWidthSent) > 3) {
+        compactWidthSent = needW
+        if (window.compass.setCompactWidth) window.compass.setCompactWidth(needW).catch(function () {})
+      }
+    }
   }
+  window.__measureCompact = function () { measureCompact(); return { sent: compactSent, wsent: compactWidthSent } }
   function scheduleCompactMeasure () {
     if (compactTimer) clearTimeout(compactTimer)
     compactTimer = setTimeout(measureCompact, 90)
   }
   new MutationObserver(function () {
     if (document.body.classList.contains('is-compact')) scheduleCompactMeasure()
-    else compactSent = 0
+    else { compactSent = 0; compactWidthSent = 0 }
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] })
   window.addEventListener('resize', scheduleCompactMeasure)
+  const compactRowEl = document.querySelector('.card > .compact')
+  if (compactRowEl) new MutationObserver(scheduleCompactMeasure).observe(compactRowEl, { childList: true, characterData: true, subtree: true })
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleCompactMeasure)
   setTimeout(scheduleCompactMeasure, 300)
 
