@@ -503,21 +503,7 @@ async function payloadCheck (opts) {
     const mb = (size / 1048576).toFixed(1)
     logLife('payload available ' + version + ' bytes=' + size)
     if (opts && opts.silent) return true
-    const dayKey = new Date().toISOString().slice(0, 10)
-    const skipKey = version + '@' + dayKey
-    if (state.updateSkip === skipKey) { logLife('payload prompt skipped (already asked today)'); return true }
     const auto = process.env.USAGE_COMPASS_PAYLOAD_AUTO === '1'
-    const pick = auto ? { response: 0 } : await dialog.showMessageBox(win || undefined, {
-      type: 'info',
-      title: '发现新版本',
-      message: 'v' + version + ' 可以更新（约 ' + mb + ' MB）',
-      detail: '这是轻量更新：只替换程序代码和界面，下载快。下载完成后会自动关闭并重启到新版。',
-      buttons: ['立即更新', '稍后'],
-      defaultId: 0,
-      cancelId: 1,
-      noLink: true,
-    })
-    if (pick.response !== 0) { state.updateSkip = skipKey; saveState(); return true }
     const asset = assets.find((a) => a.name === meta.asset)
     if (!asset) throw new Error('payload asset missing ' + meta.asset)
     const target = path.join(os.tmpdir(), 'usage-compass-app-' + version + '-' + Date.now() + '.tar.gz')
@@ -537,13 +523,11 @@ async function payloadCheck (opts) {
     })
     if (code !== 0) throw new Error('payload extract exit ' + code)
     if (!fs.existsSync(path.join(newDir, 'package.json')) || !fs.existsSync(path.join(newDir, 'main.js'))) throw new Error('payload invalid')
-    const exe = path.join(path.dirname(process.execPath), 'UsageCompass.exe')
-    const script = path.join(resDir, 'swap-update.cmd')
+    const script = path.join(resDir, 'swap-on-exit.cmd')
     const lines = [
       '@echo off',
       'setlocal',
       'cd /d "%~dp0"',
-      'taskkill /f /im UsageCompass.exe >nul 2>&1',
       'set tries=0',
       ':waitapp',
       'ping -n 2 127.0.0.1 >nul',
@@ -551,27 +535,27 @@ async function payloadCheck (opts) {
       'move /y "app" "app.old" >nul 2>&1',
       'if not errorlevel 1 goto swapped',
       'set /a tries+=1',
-      'if %tries% lss 30 goto waitapp',
-      'goto restore',
+      'if %tries% lss 60 goto waitapp',
+      'exit /b 1',
       ':swapped',
       'move /y "app.new" "app" >nul 2>&1',
-      'if errorlevel 1 goto restore',
-      'start "" "' + exe + '"',
-      'ping -n 4 127.0.0.1 >nul',
+      'if errorlevel 1 (if exist "app.old" move /y "app.old" "app" >nul 2>&1) & exit /b 1',
       'rmdir /s /q "app.old" >nul 2>&1',
       'exit /b 0',
-      ':restore',
-      'if exist "app.old" move /y "app.old" "app" >nul 2>&1',
-      'start "" "' + exe + '"',
-      'exit /b 1',
       '',
     ]
     fs.writeFileSync(script, lines.join('\r\n'), 'utf8')
-    logLife('payload downloaded ' + version + ' bytes=' + got.bytes + ' extracting done')
-    try { if (tray) tray.setToolTip('用量罗盘 · 正在应用更新…') } catch (err) { /* 忽略 */ }
-    spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
-    quitting = true
-    setTimeout(() => app.quit(), 400)
+    state.pendingSwap = { version, script }
+    saveState()
+    logLife('payload staged ' + version + ' bytes=' + got.bytes)
+    try { if (tray) tray.setToolTip('用量罗盘 · v' + version + ' 已就绪，退出时更新') } catch (err) { /* 忽略 */ }
+    if (auto) {
+      quitting = true
+      spawn('cmd.exe', ['/c', script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+      setTimeout(() => app.quit(), 300)
+    } else if (opts && opts.manual) {
+      await dialog.showMessageBox(win || undefined, { type: 'info', title: '更新已就绪', message: 'v' + version + ' 已下载并准备好', detail: '下次退出程序时会自动换成新版，下次打开就是新版本。', buttons: ['好'], noLink: true })
+    }
     return true
   } catch (err) {
     logLife('payload fail ' + (err && err.message))
@@ -680,6 +664,12 @@ function registerShortcut() {
 }
 
 app.on('will-quit', () => {
+  if (state.pendingSwap && state.pendingSwap.script) {
+    try {
+      spawn('cmd.exe', ['/c', state.pendingSwap.script], { detached: true, stdio: 'ignore', windowsHide: true }).unref()
+      logLife('payload swap on quit ' + state.pendingSwap.version)
+    } catch (err) { logLife('payload swap spawn fail ' + (err && err.message)) }
+  }
   if (!pendingInstaller) return
   const file = pendingInstaller
   pendingInstaller = null
@@ -709,6 +699,16 @@ if (!gotLock) {
   })
 
   app.whenReady().then(() => {
+  try {
+    const pending = state.pendingSwap
+    if (pending && pending.version === app.getVersion()) {
+      state.pendingSwap = null
+      saveState()
+      logLife('payload applied ' + app.getVersion())
+    }
+    const newDir = path.join(process.resourcesPath, 'app.new')
+    if (pending && pending.version === app.getVersion() && fs.existsSync(newDir)) fs.rmSync(newDir, { recursive: true, force: true })
+  } catch (err) { logLife('payload settle fail ' + (err && err.message)) }
     logLife('ready')
     loadState()
     fs.mkdirSync(DATA_DIR, { recursive: true })
