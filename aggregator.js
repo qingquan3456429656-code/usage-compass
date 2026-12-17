@@ -40,6 +40,7 @@ function parseArgs(argv) {
   if (!out.dir) out.dir = path.dirname(out.out)
   return out
 }
+const APP_VERSION = (() => { try { return require('./package.json').version || '' } catch { return '' } })()
 const ARGS = parseArgs(process.argv)
 const LEARNING = new Learning(ARGS.dir)
 
@@ -872,10 +873,11 @@ const DISCOVERY_FILE = path.join(ARGS.dir, 'discovery.json')
 let discoveryCache = null
 function getDiscovery(force) {
   const now = Date.now()
-  if (!force && discoveryCache && now - discoveryCache.scannedAt < DISCOVERY_TTL_MS) return discoveryCache
+  if (!force && discoveryCache && discoveryCache.v === APP_VERSION && now - discoveryCache.scannedAt < DISCOVERY_TTL_MS) return discoveryCache
   const onDisk = readJson(DISCOVERY_FILE)
-  if (!force && onDisk && now - onDisk.scannedAt < DISCOVERY_TTL_MS) { discoveryCache = onDisk; return onDisk }
+  if (!force && onDisk && onDisk.v === APP_VERSION && now - onDisk.scannedAt < DISCOVERY_TTL_MS) { discoveryCache = onDisk; return onDisk }
   try { discoveryCache = discover() } catch (e) { discoveryCache = { scannedAt: now, tools: [], unknown: [], error: String(e.message) } }
+  discoveryCache.v = APP_VERSION
   try { writeJsonAtomic(DISCOVERY_FILE, discoveryCache) } catch {}
   return discoveryCache
 }
