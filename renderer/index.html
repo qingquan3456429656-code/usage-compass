@@ -1670,7 +1670,7 @@
     $('grand-tokens').innerHTML = fmtTokens(all.tokens)
     $('grand-cost').textContent = fmtMoney(allCost)
     const costSub = $('grand-cost-sub')
-    if (costSub) costSub.textContent = allCredits > 0 ? ('含积分 ' + fmtPlain(allCredits) + ' ≈' + fmtMoney(Number(toolTotal ? toolTotal.costPlanCny : snap.totals && snap.totals.costPlanCny) || 0)) : 'API 标价'
+    if (costSub) costSub.textContent = allCredits > 0 ? ('含积分 ' + fmtPlain(allCredits) + ' ≈' + fmtMoney(Number(toolTotal ? toolTotal.costPlanCny : snap.totals && snap.totals.costPlanCny) || 0)) : (view.tool === 'command-code' ? '本地记录' : 'API 标价')
     if (allCredits > 0) {
       const planName = (toolTotal && toolTotal.plan) || '标准版'
       $('grand-cost').title = 'API 估算 ≈' + fmtMoney(toolTotal ? (Number(toolTotal.costApiCny) || 0) : (Number(snap.totals && snap.totals.costApiCny) || 0)) +
@@ -1857,15 +1857,16 @@
       row.innerHTML = '<span class="dot ' + dotClass + '"></span>' +
         '<span class="name">' + escapeHtml(item.label) + '</span>' +
         '<span class="note">' + escapeHtml(live ? ((tot.calls || 0) + ' 次 · ' + fmtDuration(tot.activeSeconds)) : (creditNote || idleNote)) + '</span>' +
-        '<span class="amt">' + (live ? fmtPlain(tot.total) + ' · ≈' + fmtMoney(tot.costApiCny) : (tot.credits > 0 ? '≈' + fmtMoney(tot.costPlanCny) : '')) + '</span>'
+        '<span class="amt">' + (live ? fmtPlain(tot.total) + ' · ≈' + fmtMoney(tot.costCny != null ? tot.costCny : tot.costApiCny) : (tot.credits > 0 ? '≈' + fmtMoney(tot.costPlanCny) : '')) + '</span>'
       if (!live) {
         row.classList.add('clickable')
         row.title = (item.note || '这个工具本地没有 token 记录') + '\n点开看数据来源说明'
         row.addEventListener('click', () => openSheet('sources'))
       }
       if (live) {
-        row.title = item.label + '：' + fmtPlain(tot.total) + ' tokens · ≈' + fmtMoney(tot.costApiCny) +
-          '（按 API 单价估算）' + (tot.recordedCny ? '；各家账本记录 ¥' + Number(tot.recordedCny).toFixed(2) : '') +
+        const isRecorded = item.id === 'command-code' && tot.recordedCny > 0
+        row.title = item.label + '：' + fmtPlain(tot.total) + ' tokens · ≈' + fmtMoney(tot.costCny != null ? tot.costCny : tot.costApiCny) +
+          (isRecorded ? '（按本地记录的实际花费折算，不是估算）' : '（按 API 单价估算）') + (!isRecorded && tot.recordedCny ? '；各家账本记录 ¥' + Number(tot.recordedCny).toFixed(2) : '') +
           '\n点一下只看 ' + item.label
         row.addEventListener('click', () => {
           view.tool = view.tool === item.id ? null : item.id

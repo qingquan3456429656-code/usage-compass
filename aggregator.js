@@ -180,10 +180,17 @@ function costOfToolDay(k, td) {
   const perModel = new Map()
   if (!td || !td.models) return { cny, perModel }
   const ratio = ratioOfDay(td, k)
+  const fx = book().fx.value
+  // Command Code 每次调用自带 costUsd（工具自己按当时的价算的实际花费）：
+  // 有记录就按记录折算人民币；没有记录的模型（或老记录）才退回公开 API 价估算。
+  const preferRecorded = td.id === 'command-code'
   for (const [mk, m] of td.models) {
     const q = pricebook.quote(book(), m.model, m.tokens, k, ratio)
-    cny += q.cny
-    perModel.set(mk, q)
+    const rec = preferRecorded ? num(m.recordedUsd) : 0
+    const useCny = rec > 0 ? rec * fx : q.cny
+    const qq = Object.assign({}, q, { cny: useCny, recorded: rec > 0 })
+    cny += useCny
+    perModel.set(mk, qq)
   }
   return { cny, perModel }
 }
@@ -685,13 +692,14 @@ function protoFields(buf) {
 }
 const AG_CACHE = new Map()
 function parseAntigravityDb(DatabaseSync, file) {
-  const res = { events: [], error: null }
+  const res = { events: [], stepTimes: [], execSpans: [], error: null }
   let db = null
   try { db = new DatabaseSync(file, { readOnly: true }) } catch (e) {
     try { db = new DatabaseSync(file) } catch (e2) { res.error = String((e2 && e2.message) || (e && e.message)); return res }
   }
   try {
     const execTimes = new Map()
+    const execSteps = new Map()
     for (const r of db.prepare('SELECT idx, metadata FROM steps').all()) {
       const f = protoFields(r.metadata)
       const ex = f.find(x => x.f === 12), t = f.find(x => x.f === 1)
@@ -701,6 +709,21 @@ function parseAntigravityDb(DatabaseSync, file) {
       const ms = secF.v * 1000
       const id = Buffer.from(ex.sub).toString('utf8')
       if (!execTimes.has(id) || ms > execTimes.get(id)) execTimes.set(id, ms)
+      let arr = execSteps.get(id)
+      if (!arr) { arr = []; execSteps.set(id, arr) }
+      arr.push(ms)
+      res.stepTimes.push(ms)
+    }
+    // 每个执行是 agent 的一轮连续干活：从第一个步骤到最后一个步骤算活跃区间
+    for (const [id, arr] of execSteps) {
+      arr.sort((a, b) => a - b)
+      let st = arr[0], prev = arr[0]
+      const gap = GAP_MINUTES * 60 * 1000
+      for (let i = 1; i < arr.length; i++) {
+        if (arr[i] - prev > gap) { res.execSpans.push([st, prev]); st = arr[i] }
+        prev = arr[i]
+      }
+      res.execSpans.push([st, prev])
     }
     for (const g of db.prepare('SELECT data FROM gen_metadata').all()) {
       const top = protoFields(g.data)
@@ -737,6 +760,8 @@ function readAntigravity() {
   c.status = 'connected'
   const seen = new Set()
   let calls = 0
+  const stepTimes = []
+  const realSpans = []
   for (const file of files) {
     let st; try { st = fs.statSync(file) } catch { continue }
     const hit = AG_CACHE.get(file)
@@ -745,6 +770,8 @@ function readAntigravity() {
     else { parsed = parseAntigravityDb(DatabaseSync, file); AG_CACHE.set(file, { size: st.size, mtimeMs: st.mtimeMs, data: parsed }) }
     c.files++
     if (parsed.error) { c.error = c.error || parsed.error; continue }
+    if (parsed.stepTimes && parsed.stepTimes.length) for (const t of parsed.stepTimes) stepTimes.push(t)
+    if (parsed.execSpans && parsed.execSpans.length) for (const sp of parsed.execSpans) realSpans.push(sp)
     for (const ev of parsed.events) {
       if (ev.msgId) { if (seen.has(ev.msgId)) continue; seen.add(ev.msgId) }
       const ts = ev.ts
@@ -754,10 +781,11 @@ function readAntigravity() {
       peakCount(day, ts, ev.tokens)
       const m = modelAgg(day, 'google', ev.model)
       addTokens(m.tokens, ev.tokens); m.calls += 1
-      c.spans.push([ts, ts])
+      c.times.push(ts)
     }
   }
-  c.spans = mergeTimes(c.spans.flatMap(s => [s[0]]))
+  // 活跃区间：优先用 steps 的真实起止（同一执行轮次内连续算，间隔 >5 分钟才断开）
+  c.spans = realSpans.length ? mergeSpans(realSpans) : mergeTimes(c.times)
   c.note = '本地会话 ' + c.files + ' 个，' + calls + ' 次模型调用'
   if (!calls) { c.status = 'no-usage'; c.note = '扫描 ' + c.files + ' 个本地会话，未找到 token 记录' }
   return c
@@ -956,8 +984,9 @@ function buildSnapshot() {
         addTokens(dm.tokens, m.tokens); dm.calls += m.calls; dm.tools.add(c.id)
         // 每个工具自己按模型记一份，否则同一模型被两个工具共用时，工具费用会各算一遍
         let tm = toolDay.models.get(mk)
-        if (!tm) { tm = { provider: m.provider, model: m.model, tokens: emptyTokens() }; toolDay.models.set(mk, tm) }
+        if (!tm) { tm = { provider: m.provider, model: m.model, tokens: emptyTokens(), recordedUsd: 0 }; toolDay.models.set(mk, tm) }
         addTokens(tm.tokens, m.tokens)
+        if (m.recordedUsd) tm.recordedUsd = (tm.recordedUsd || 0) + m.recordedUsd
       }
       if (d.recordedCny) { day.recordedCny = (day.recordedCny || 0) + d.recordedCny; tool.recordedCny += d.recordedCny; recordedCny += d.recordedCny }
       for (const m of d.models.values()) {
@@ -1016,7 +1045,7 @@ function buildSnapshot() {
       }
       byTool.push({
         id: t.id, label: tools.get(t.id) ? tools.get(t.id).label : t.id,
-        tokens: t.tokens, calls: t.calls, costApiCny: cny,
+        tokens: t.tokens, calls: t.calls, costApiCny: cny, costCny: cny,
         peakRatio: Math.round(ratioOfDay(t, k) * 1000) / 1000,
       })
     }
@@ -1106,6 +1135,7 @@ function buildSnapshot() {
       id, label: t.label, status: t.status, note: t.note,
       tokens: t.tokens, total: tokTotal(t.tokens), calls: t.calls,
       costApiCny: toolCostAll.get(id) || 0,
+      costCny: toolCostAll.get(id) || 0,
       recordedCny: t.recordedCny,
       activeSeconds,
       files: t.files, sessions: t.sessions, error: t.error,
