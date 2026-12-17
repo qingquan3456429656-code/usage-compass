@@ -106,8 +106,11 @@
 | DeepSeek Harness | `%USERPROFILE%\.dsh\storages\cost-meter\ledger.json` ＋ `%USERPROFILE%\.dsh\sessions\**\session.v4.jsonl.zstd` | token 复用 cost-meter 账本，不重复计费；会话日志是多帧 zstd，循环解压算活跃区间 |
 | OpenCode | `%USERPROFILE%\.local\share\opencode\opencode.db`（SQLite） | assistant 消息的 `data.tokens` / `data.model` / `time_created`；按 mtime 增量读 |
 | Codex CLI | `%USERPROFILE%\.codex\sessions\**\rollout-*.jsonl` | `payload.type=token_count` 的 `last_token_usage` 是每轮增量；input 扣掉 cached，不重复算 |
+| Claude Code | `%USERPROFILE%\.claude\projects\**\*.jsonl` | 逐条消息的 `message.usage`，按消息 id 去重 |
+| Antigravity | `%USERPROFILE%\.gemini\antigravity\conversations\*.db`（SQLite） | `gen_metadata` 的 protobuf：输入/输出/缓存读 token、模型、执行 id；用 `steps` 里同执行的最大时间戳定日期 |
+| Command Code | `%USERPROFILE%\.commandcode\projects\**\*.jsonl` | 每条带 `usage` 的消息：input 已含缓存读，扣掉后分开计；同时记录它自己的 `costUsd` 对照 |
 
-**装了但本地不记 token 的**（会列出来，标「不记本地用量」）：Qoder、WorkBuddy、Trae CN、Claude 桌面版、Gemini 桌面版、GitHub Copilot CLI、CodeBuddy、Ollama、OpenCode 桌面版、Claude Code、ChatGPT 桌面版、豆包、Kimi、ComfyUI… 这些把用量记在服务器，本地读不到就是读不到，不瞎估。
+**装了但本地不记 token 的**（会列出来，标「不记本地用量」）：Qoder、WorkBuddy、Trae CN、Claude 桌面版、Gemini 桌面版、GitHub Copilot CLI、CodeBuddy、Ollama、OpenCode 桌面版、ChatGPT 桌面版、豆包、Kimi、ComfyUI… 这些把用量记在服务器，本地读不到就是读不到，不瞎估。
 
 - **WorkBuddy**（手机+电脑同步）：本地 `workbuddy.db` 有会话起止时间，按「对话记录」粗算时间；没有 token 字段。
 - **Qoder / Trae 的「使用时长」能读到**：Qoder 从 `logs\sessions\**\segments\*.jsonl` 的毫秒时间戳算（日志里的 token 字段实测全是 0）；Trae 本地只剩启动日志，从安装后开始用前台窗口计时，token 一律标「本地未记录」。

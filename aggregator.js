@@ -654,6 +654,165 @@ function readClaudeCode() {
   return c
 }
 
+// ================= Antigravity（本地会话库，protobuf 字段） =================
+function protoFields(buf) {
+  const out = []
+  if (!buf || !buf.length) return out
+  let i = 0
+  const varint = () => {
+    let v = 0, sh = 0, b
+    while (i < buf.length) {
+      b = buf[i++]
+      v += (b & 0x7f) * Math.pow(2, sh)
+      if (!(b & 0x80)) break
+      sh += 7
+      if (sh > 56) break
+    }
+    return v
+  }
+  while (i < buf.length) {
+    const key = varint()
+    if (!key) break
+    const f = Math.floor(key / 8), w = key & 7
+    if (w === 0) out.push({ f, v: varint() })
+    else if (w === 2) { const len = varint(); if (i + len > buf.length) break; out.push({ f, sub: buf.subarray(i, i + len) }); i += len }
+    else if (w === 5) { if (i + 4 > buf.length) break; i += 4 }
+    else if (w === 1) { if (i + 8 > buf.length) break; i += 8 }
+    else break
+  }
+  return out
+}
+const AG_CACHE = new Map()
+function parseAntigravityDb(DatabaseSync, file) {
+  const res = { events: [], error: null }
+  let db = null
+  try { db = new DatabaseSync(file, { readOnly: true }) } catch (e) {
+    try { db = new DatabaseSync(file) } catch (e2) { res.error = String((e2 && e2.message) || (e && e.message)); return res }
+  }
+  try {
+    const execTimes = new Map()
+    for (const r of db.prepare('SELECT idx, metadata FROM steps').all()) {
+      const f = protoFields(r.metadata)
+      const ex = f.find(x => x.f === 12), t = f.find(x => x.f === 1)
+      if (!ex || !ex.sub || !t || !t.sub) continue
+      const secF = protoFields(t.sub).find(x => x.f === 1)
+      if (!secF || !secF.v) continue
+      const ms = secF.v * 1000
+      const id = Buffer.from(ex.sub).toString('utf8')
+      if (!execTimes.has(id) || ms > execTimes.get(id)) execTimes.set(id, ms)
+    }
+    for (const g of db.prepare('SELECT data FROM gen_metadata').all()) {
+      const top = protoFields(g.data)
+      const ex = top.find(x => x.f === 4), f1 = top.find(x => x.f === 1)
+      if (!ex || !ex.sub || !f1 || !f1.sub) continue
+      const id = Buffer.from(ex.sub).toString('utf8')
+      const a1 = protoFields(f1.sub)
+      const uf = a1.find(x => x.f === 4)
+      if (!uf || !uf.sub) continue
+      const u = protoFields(uf.sub)
+      const nv = (k) => { const x = u.find(z => z.f === k); return x && x.v ? x.v : 0 }
+      const input = nv(2), output = nv(3), cacheRead = nv(5)
+      if (!input && !output && !cacheRead) continue
+      const mf = a1.find(x => x.f === 19)
+      const model = mf && mf.sub ? Buffer.from(mf.sub).toString('utf8') : 'gemini'
+      const msgF = u.find(z => z.f === 11)
+      const msgId = msgF && msgF.sub ? Buffer.from(msgF.sub).toString('utf8') : null
+      res.events.push({ ts: execTimes.get(id) || 0, msgId, model, tokens: { input, output, cacheRead } })
+    }
+  } catch (e) { res.error = String(e.message) } finally { try { if (db) db.close() } catch {} }
+  return res
+}
+function readAntigravity() {
+  const c = emptyConn('antigravity', 'Antigravity')
+  let DatabaseSync
+  try { ({ DatabaseSync } = require('node:sqlite')) } catch (e) { c.status = 'error'; c.note = 'node:sqlite 不可用'; return c }
+  const dirs = [path.join(HOME, '.gemini', 'antigravity', 'conversations'), path.join(HOME, '.gemini', 'antigravity-cli', 'conversations')]
+  const files = []
+  for (const dir of dirs) {
+    if (!exists(dir)) continue
+    try { for (const n of fs.readdirSync(dir)) if (n.endsWith('.db')) files.push(path.join(dir, n)) } catch {}
+  }
+  if (!files.length) return c
+  c.status = 'connected'
+  const seen = new Set()
+  let calls = 0
+  for (const file of files) {
+    let st; try { st = fs.statSync(file) } catch { continue }
+    const hit = AG_CACHE.get(file)
+    let parsed
+    if (hit && hit.size === st.size && hit.mtimeMs === st.mtimeMs) parsed = hit.data
+    else { parsed = parseAntigravityDb(DatabaseSync, file); AG_CACHE.set(file, { size: st.size, mtimeMs: st.mtimeMs, data: parsed }) }
+    c.files++
+    if (parsed.error) { c.error = c.error || parsed.error; continue }
+    for (const ev of parsed.events) {
+      if (ev.msgId) { if (seen.has(ev.msgId)) continue; seen.add(ev.msgId) }
+      const ts = ev.ts
+      if (!ts) continue
+      const day = dayAgg(c.days, dayKey(ts))
+      addTokens(day.tokens, ev.tokens); day.calls += 1; calls++
+      peakCount(day, ts, ev.tokens)
+      const m = modelAgg(day, 'google', ev.model)
+      addTokens(m.tokens, ev.tokens); m.calls += 1
+      c.spans.push([ts, ts])
+    }
+  }
+  c.spans = mergeTimes(c.spans.flatMap(s => [s[0]]))
+  c.note = '本地会话 ' + c.files + ' 个，' + calls + ' 次模型调用'
+  if (!calls) { c.status = 'no-usage'; c.note = '扫描 ' + c.files + ' 个本地会话，未找到 token 记录' }
+  return c
+}
+
+// ================= Command Code =================
+function readCommandCode() {
+  const c = emptyConn('command-code', 'Command Code')
+  const root = path.join(HOME, '.commandcode', 'projects')
+  if (!exists(root)) return c
+  c.status = 'connected'
+  const seen = new Set()
+  let calls = 0
+  ;(function walk(dir, depth) {
+    if (depth > 4) return
+    let es; try { es = fs.readdirSync(dir, { withFileTypes: true }) } catch { return }
+    for (const e of es) {
+      const p = path.join(dir, e.name)
+      if (e.isDirectory()) { walk(p, depth + 1); continue }
+      if (!e.name.endsWith('.jsonl') || e.name.endsWith('.checkpoints.jsonl')) continue
+      c.files++
+      try {
+        for (const line of fs.readFileSync(p, 'utf8').split('\n')) {
+          if (!line.includes('"usage"')) continue
+          let ev; try { ev = JSON.parse(line) } catch { continue }
+          if (ev.type && ev.type !== 'message') continue
+          const u = ev.usage
+          if (!u || typeof u !== 'object') continue
+          const id = ev.id || (ev.message && ev.message.meta && ev.message.meta.messageId) || (p + ':' + ev.timestamp)
+          if (seen.has(id)) continue
+          seen.add(id)
+          const cacheRead = num(u.cacheReadTokens)
+          const rawIn = num(u.inputTokens)
+          const t = { input: Math.max(0, rawIn - cacheRead), output: num(u.outputTokens), cacheRead, cacheWrite: num(u.cacheWriteTokens), reasoning: 0 }
+          if (!(t.input || t.output || t.cacheRead)) continue
+          const ts = findTime(ev, 0)
+          if (!ts) continue
+          const model = String(ev.model || 'unknown')
+          const provider = model.includes('/') ? model.split('/')[0] : 'commandcode'
+          const day = dayAgg(c.days, dayKey(ts))
+          addTokens(day.tokens, t); day.calls += 1; calls++
+          peakCount(day, ts, t)
+          const m = modelAgg(day, provider, model)
+          addTokens(m.tokens, t); m.calls += 1
+          m.recordedUsd += num(u.costUsd)
+          c.spans.push([ts, ts])
+        }
+      } catch {}
+    }
+  })(root, 0)
+  c.spans = mergeTimes(c.spans.flatMap(s => [s[0]]))
+  c.note = c.files + ' 个 jsonl，' + calls + ' 条消息'
+  if (!calls) { c.status = 'no-usage'; c.note = c.files + ' 个 jsonl，没找到用量记录' }
+  return c
+}
+
 // ================= 通用嗅探（未来新工具） =================
 function readGeneric(tool) {
   const c = emptyConn(tool.id, tool.label)
@@ -721,7 +880,7 @@ function getDiscovery(force) {
   return discoveryCache
 }
 
-const CONNECTORS = { dsh: readDsh, opencode: readOpencode, codex: readCodex, qoder: readQoder, 'claude-code': readClaudeCode }
+const CONNECTORS = { dsh: readDsh, opencode: readOpencode, codex: readCodex, qoder: readQoder, 'claude-code': readClaudeCode, antigravity: readAntigravity, 'command-code': readCommandCode }
 const NO_LOCAL_USAGE = new Set([
   'claude-desktop', 'gemini-app', 'trae', 'workbuddy', 'cursor', 'windsurf', 'cline', 'roo', 'kilo',
   'continue', 'aider', 'cherry', 'chatbox', 'lmstudio', 'ollama', 'jan', 'msty', 'anythingllm',
