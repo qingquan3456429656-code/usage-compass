@@ -510,8 +510,9 @@ function readCodex() {
   const root = path.join(HOME, '.codex', 'sessions')
   if (!exists(root)) return c
   c.status = 'connected'
-  const cache = readJson(CODEX_CACHE) || { version: 2, files: {} }
-  const next = { version: 2, files: {} }
+  const rawCache = readJson(CODEX_CACHE)
+  const cache = rawCache && rawCache.version === 3 ? rawCache : { version: 3, files: {} }
+  const next = { version: 3, files: {} }
   const files = []
   ;(function walk(dir, depth) {
     if (depth > 4) return
@@ -535,9 +536,12 @@ function readCodex() {
           if (!line.trim()) continue
           let ev; try { ev = JSON.parse(line) } catch { continue }
           const p = ev.payload || {}
+          const et = p.type || ev.type || ''
+          if (et === 'thread_settings_applied' && p.thread_settings && p.thread_settings.model) { model = String(p.thread_settings.model); continue }
+          if (et === 'token_usage_record' && p.model) { model = String(p.model); continue }
           const mm = findModel(p) || findModel(ev)
-          if (p.type === 'turn_context' && mm) model = mm
-          if (p.type !== 'token_count') continue
+          if (et === 'turn_context' && mm) model = mm
+          if (et !== 'token_count') continue
           const info = p.info || {}
           const u = info.last_token_usage || info.total_token_usage
           const t = tokensFromUsage(u)
@@ -547,7 +551,7 @@ function readCodex() {
           // output_tokens 已含 reasoning（last_usage_includes_reasoning），不重复加
           t.reasoning = 0
           const ts = findTime(ev, Date.now())
-          entries.push({ ts, model: model || 'gpt-5-codex', tokens: t })
+          entries.push({ ts, model: model || '未知模型', tokens: t })
         }
       } catch {}
     }

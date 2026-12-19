@@ -105,7 +105,7 @@
 | --- | --- | --- |
 | DeepSeek Harness | `%USERPROFILE%\.dsh\storages\cost-meter\ledger.json` ＋ `%USERPROFILE%\.dsh\sessions\**\session.v4.jsonl.zstd` | token 复用 cost-meter 账本，不重复计费；会话日志是多帧 zstd，循环解压算活跃区间 |
 | OpenCode | `%USERPROFILE%\.local\share\opencode\opencode.db`（SQLite） | assistant 消息的 `data.tokens` / `data.model` / `time_created`；按 mtime 增量读 |
-| Codex CLI | `%USERPROFILE%\.codex\sessions\**\rollout-*.jsonl` | `payload.type=token_count` 的 `last_token_usage` 是每轮增量；input 扣掉 cached，不重复算 |
+| Codex CLI | `%USERPROFILE%\.codex\sessions\**\rollout-*.jsonl` | `token_count` 的 `last_token_usage` 是每轮增量；input 扣掉 cached，不重复算；模型名按事件顺序取自 `thread_settings_applied` / `token_usage_record` / `turn_context`（新版事件类型在顶层 `type`，旧版在 `payload.type`），读不到才标「未知模型」，不再填默认值 |
 | Claude Code | `%USERPROFILE%\.claude\projects\**\*.jsonl` | 逐条消息的 `message.usage`，按消息 id 去重 |
 | Antigravity | `%USERPROFILE%\.gemini\antigravity\conversations\*.db`（SQLite） | `gen_metadata` 的 protobuf：输入/输出/缓存读 token、模型、执行 id；用 `steps` 里同执行的最大时间戳定日期，活跃区间用 `steps` 的真实时间戳（间隔 >5 分钟才断开） |
 | Command Code | `%USERPROFILE%\.commandcode\projects\**\*.jsonl` | 每条带 `usage` 的消息：input 已含缓存读，扣掉后分开计；费用直接按它自己记录的 `costUsd` 折算人民币展示（没有记录的才退回 API 估算） |
